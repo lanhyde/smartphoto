@@ -1,0 +1,41 @@
+# queries.txt 套上句式：「…的照片」「…の写真」「a photo of …」
+海边的照片|海辺の写真|a photo of beach
+猫的照片|猫の写真|a photo of cat
+狗的照片|犬の写真|a photo of dog
+生日蛋糕的照片|誕生日ケーキの写真|a photo of birthday cake
+雪的照片|雪の写真|a photo of snow
+夜景的照片|夜景の写真|a photo of night view
+拉面的照片|ラーメンの写真|a photo of ramen
+寿司的照片|寿司の写真|a photo of sushi
+咖啡的照片|コーヒーの写真|a photo of coffee
+花的照片|花の写真|a photo of flowers
+樱花的照片|桜の写真|a photo of cherry blossoms
+红叶的照片|紅葉の写真|a photo of autumn leaves
+山的照片|山の写真|a photo of mountain
+日落的照片|夕日の写真|a photo of sunset
+烟花的照片|花火の写真|a photo of fireworks
+汽车的照片|車の写真|a photo of car
+电车的照片|電車の写真|a photo of train
+飞机的照片|飛行機の写真|a photo of airplane
+自行车的照片|自転車の写真|a photo of bicycle
+婴儿的照片|赤ちゃんの写真|a photo of baby
+孩子的照片|子供の写真|a photo of child
+自拍的照片|自撮りの写真|a photo of selfie
+合影的照片|集合写真の写真|a photo of group photo
+公园的照片|公園の写真|a photo of park
+游乐园的照片|遊園地の写真|a photo of amusement park
+寺庙的照片|お寺の写真|a photo of temple
+游泳池的照片|プールの写真|a photo of swimming pool
+圣诞树的照片|クリスマスツリーの写真|a photo of christmas tree
+玩具的照片|おもちゃの写真|a photo of toy
+书的照片|本の写真|a photo of book
+电脑的照片|パソコンの写真|a photo of computer
+收据的照片|レシートの写真|a photo of receipt
+文件的照片|書類の写真|a photo of document
+东京塔的照片|東京タワーの写真|a photo of Tokyo Tower
+富士山的照片|富士山の写真|a photo of Mount Fuji
+穿红衣服的小孩的照片|赤い服の子供の写真|a photo of child in red clothes
+桌上的拉面的照片|テーブルの上のラーメンの写真|a photo of ramen on the table
+在沙滩上玩的孩子的照片|砂浜で遊ぶ子供の写真|a photo of kids playing on the beach
+东西的照片|ものの写真|a photo of thing
+照片的照片|写真の写真|a photo of photo

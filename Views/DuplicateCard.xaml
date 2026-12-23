@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 重复项页面上的一张照片：缩略图 + 「保留」角标 + 勾选（勾上 = 合并时移走） + 两行说明 -->
+<UserControl
+    x:Class="SmartPhoto.Views.DuplicateCard"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:SmartPhoto.Localization">
+
+    <StackPanel Width="160" Spacing="4">
+        <Grid Width="160" Height="160" CornerRadius="6" Background="{ThemeResource AppInputBackgroundBrush}">
+            <Image x:Name="Thumb" Stretch="UniformToFill" Tapped="Thumb_Tapped" />
+            <!-- 勾上（要移走）时压暗 -->
+            <Border x:Name="Dim" Background="#99000000" Visibility="Collapsed" IsHitTestVisible="False" />
+            <Border x:Name="KeepBadge" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6"
+                    Padding="6,2" CornerRadius="4" Background="{ThemeResource AppAccentBrush}" Visibility="Collapsed"
+                    IsHitTestVisible="False">
+                <TextBlock Text="{l:T Text='保留'}" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource AppAccentTextBrush}" />
+            </Border>
+            <CheckBox x:Name="Check" HorizontalAlignment="Right" VerticalAlignment="Top" MinWidth="0"
+                      Margin="0,2,-6,0" Click="Check_Click"
+                      ToolTipService.ToolTip="{l:T Text='勾选后：合并时移至「最近删除」'}" />
+        </Grid>
+        <TextBlock x:Name="Line1" FontSize="12" TextTrimming="CharacterEllipsis"
+                   Foreground="{ThemeResource AppTextPrimaryBrush}" />
+        <TextBlock x:Name="Line2" FontSize="12" TextTrimming="CharacterEllipsis"
+                   Foreground="{ThemeResource AppTextSecondaryBrush}" />
+    </StackPanel>
+</UserControl>

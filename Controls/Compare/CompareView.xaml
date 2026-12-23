@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="SmartPhoto.Controls.Compare.CompareView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:SmartPhoto.Localization"
+    IsTabStop="True" UseSystemFocusVisuals="False"
+    PreviewKeyDown="OnPreviewKeyDown">
+
+    <UserControl.Resources>
+        <Style x:Key="BarButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="IsTabStop" Value="False" />
+        </Style>
+    </UserControl.Resources>
+
+    <!-- 对比视图（docs/design/compare.md）：盖住整个窗口，深色背景；格子由代码摆在 CellsHost 上 -->
+    <Grid RequestedTheme="Dark" Background="#FF0B0B0B">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid Padding="16,6,8,6" ColumnSpacing="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="TitleText" VerticalAlignment="Center" Style="{StaticResource BodyStrongTextBlockStyle}" />
+            <ToggleButton x:Name="SyncToggle" Grid.Column="1" IsChecked="True" IsTabStop="False" BorderThickness="0" Padding="10,6"
+                          ToolTipService.ToolTip="{l:T Text='多张同步缩放、平移 (S)'}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE71B;" FontSize="14" />
+                    <TextBlock Text="{l:T Text='同步'}" />
+                </StackPanel>
+            </ToggleButton>
+            <Button Grid.Column="2" Style="{StaticResource BarButton}" Click="Fit_Click" ToolTipService.ToolTip="{l:T Text='适应窗口 (0)'}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE9A6;" FontSize="14" />
+                    <TextBlock Text="{l:T Text='适应窗口'}" />
+                </StackPanel>
+            </Button>
+            <Button Grid.Column="3" Style="{StaticResource BarButton}" Click="Close_Click" ToolTipService.ToolTip="{l:T Text='关闭 (Esc)'}">
+                <FontIcon Glyph="&#xE711;" FontSize="14" />
+            </Button>
+        </Grid>
+
+        <Canvas x:Name="CellsHost" Grid.Row="1" Margin="8,0,8,8" SizeChanged="CellsHost_SizeChanged" />
+
+        <!-- 重复项的组超过 4 张：这一组的缩略图，点了换进当前那格（式样书第 2 节） -->
+        <ScrollViewer x:Name="StripScroller" Grid.Row="2" Visibility="Collapsed" Margin="8,0,8,8"
+                      HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled" IsTabStop="False">
+            <StackPanel x:Name="Strip" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" />
+        </ScrollViewer>
+
+        <!-- 提示（「已将 1 张移到『最近删除』· 撤销」）。按钮不拿焦点：按下时对比视图会把焦点要回来，按钮丢了焦点就取消这次点击（撤销点了没反应） -->
+        <Border x:Name="ToastBorder" Grid.Row="1" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                Margin="0,0,0,64" Padding="16,10" CornerRadius="8" Background="#E0202020" MaxWidth="640">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <TextBlock x:Name="ToastText" TextWrapping="Wrap" FontSize="13" VerticalAlignment="Center" />
+                <HyperlinkButton x:Name="ToastAction" Visibility="Collapsed" Padding="4,0" FontSize="13" IsTabStop="False"
+                                 VerticalAlignment="Center" Click="ToastAction_Click" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

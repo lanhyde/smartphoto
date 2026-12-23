@@ -1,0 +1,439 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="SmartPhoto.Controls.Viewer.PhotoViewer"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:SmartPhoto.Localization"
+    xmlns:editor="using:SmartPhoto.Controls.Editor"
+    xmlns:win2d="using:Microsoft.Graphics.Canvas.UI.Xaml"
+    IsTabStop="True" UseSystemFocusVisuals="False"
+    PreviewKeyDown="OnPreviewKeyDown">
+
+    <!-- 看照片时始终用深色背景，不跟随系统主题 -->
+    <Grid RequestedTheme="Dark">
+        <!-- 背景单独一层：打开/关闭时只淡入淡出它，照片本身做飞入飞出 -->
+        <Border x:Name="Backdrop" Background="#FF0B0B0B" />
+
+        <ScrollViewer x:Name="Scroller"
+                      ZoomMode="Enabled" MinZoomFactor="1" MaxZoomFactor="8"
+                      HorizontalScrollMode="Enabled" VerticalScrollMode="Enabled"
+                      HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"
+                      IsTabStop="False">
+            <!-- 宿主的尺寸固定为"适应窗口"的大小；放大由 ScrollViewer 的 ZoomFactor 做，
+                 清晰度靠中途换更高分辨率的位图，布局尺寸不变 -->
+            <Grid x:Name="ImageHost" HorizontalAlignment="Center" VerticalAlignment="Center"
+                  Background="Transparent" DoubleTapped="ImageHost_DoubleTapped" Tapped="ImageHost_Tapped"
+                  PointerPressed="ImageHost_PointerPressed" PointerReleased="ImageHost_PointerReleased"
+                  PointerCanceled="ImageHost_PointerReleased" PointerCaptureLost="ImageHost_PointerReleased"
+                  PointerMoved="ImageHost_PointerMoved" PointerExited="ImageHost_PointerExited"
+                  CanDrag="True" DragStarting="ImageHost_DragStarting">
+                <!-- 右键：拷贝编辑 / 粘贴编辑（docs/design/copy-paste-edits.md） -->
+                <Grid.ContextFlyout>
+                    <MenuFlyout x:Name="ImageMenu" Opening="ImageMenu_Opening">
+                        <MenuFlyoutItem x:Name="SlideshowItem" Text="{l:T Text='从此照片开始播放'}" Click="Slideshow_Click">
+                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE768;" /></MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem x:Name="CardItem" Text="{l:T Text='用此照片制作贺卡'}" Click="Card_Click">
+                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8C3;" /></MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem x:Name="SubjectItem" Text="{l:T Text='提取主体'}" Click="SubjectMenu_Click" KeyboardAcceleratorTextOverride="S">
+                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8B3;" /></MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <!-- 视频（docs/design/video-edit.md 第 9 节） -->
+                        <MenuFlyoutItem x:Name="SaveFrameItem" Text="{l:T Text='将此帧保存为照片'}" Click="SaveFrameItem_Click">
+                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE722;" /></MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem x:Name="CopyEditItem" Text="{l:T Text='复制编辑'}" Click="CopyEdit_Click" KeyboardAcceleratorTextOverride="Ctrl+Shift+C">
+                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8C8;" /></MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem x:Name="PasteEditItem" Text="{l:T Text='粘贴编辑'}" Click="PasteEdit_Click" KeyboardAcceleratorTextOverride="Ctrl+Shift+V">
+                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE77F;" /></MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <!-- 循环、来回（docs/design/live-effects.md 第 9 节）：导出成 MP4 -->
+                        <MenuFlyoutItem x:Name="ExportVideoItem" Text="{l:T Text='导出为视频…'}" Click="ExportVideo_Click">
+                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE714;" /></MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                    </MenuFlyout>
+                </Grid.ContextFlyout>
+                <Image x:Name="ThumbImage" Stretch="Uniform" />
+                <Image x:Name="FullImage" Stretch="Uniform" />
+                <!-- 视频：出画面前透明，下面垫着缩略图 -->
+                <MediaPlayerElement x:Name="VideoView" Stretch="Uniform" AreTransportControlsEnabled="False"
+                                    IsHitTestVisible="False" Visibility="Collapsed" />
+                <!-- 编辑过（转、裁、调色、滤镜）的视频：一帧一帧按配方画在这上面（docs/design/video-edit.md 第 4 节） -->
+                <win2d:CanvasSwapChainPanel x:Name="VideoCanvas" IsHitTestVisible="False" Visibility="Collapsed"
+                                            SizeChanged="VideoCanvas_SizeChanged" />
+                <!-- 实况照片的视频层：平时透明，播放时淡入盖在照片上，放完淡出。
+                     在 ImageHost 里面，所以飞入飞出、缩放都跟着照片一起走 -->
+                <MediaPlayerElement x:Name="LiveVideo" Stretch="Uniform" AreTransportControlsEnabled="False"
+                                    IsHitTestVisible="False" Visibility="Collapsed" />
+                <!-- 文字识别的行框：在 ImageHost 里，跟着照片一起缩放、平移（见 PhotoViewer.Text.cs） -->
+                <Canvas x:Name="TextOverlay" Visibility="Collapsed" />
+                <!-- 视觉查询裁框时认的是哪一块（见 PhotoViewer.Lookup.cs） -->
+                <Canvas x:Name="LookupOverlay" Visibility="Collapsed" IsHitTestVisible="False" />
+                <!-- 主体模式：照片变暗、主体亮着带一圈光（见 PhotoViewer.Subject.cs） -->
+                <Image x:Name="SubjectLayer" Stretch="Fill" IsHitTestVisible="False" Visibility="Collapsed" />
+                <!-- 彩带：沿着主体轮廓走的彩色光（一帧一帧画，见 SubjectOverlay.RenderRibbon） -->
+                <Image x:Name="SubjectRibbonLayer" Stretch="Fill" IsHitTestVisible="False" Visibility="Collapsed" />
+            </Grid>
+        </ScrollViewer>
+
+        <!-- 视频暂停时中间的大播放符号（只是提示，点画面任意位置都能播放） -->
+        <Border x:Name="VideoPlayOverlay" Visibility="Collapsed" IsHitTestVisible="False"
+                HorizontalAlignment="Center" VerticalAlignment="Center"
+                Width="72" Height="72" CornerRadius="36" Background="#80000000">
+            <FontIcon Glyph="&#xE768;" FontSize="30" Foreground="White" Margin="5,0,0,0" />
+        </Border>
+
+        <TextBlock x:Name="ErrorText" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"
+                   TextWrapping="Wrap" MaxWidth="480" TextAlignment="Center" Foreground="#FFCCCCCC" />
+
+        <!-- 顶栏 -->
+        <!-- 渐变要在两行字下面还够暗（白色、浅色的照片上文件名才看得清）：字下面多留一段再淡出 -->
+        <Grid x:Name="TopBar" VerticalAlignment="Top" Padding="20,12,20,32" ColumnSpacing="16">
+            <Grid.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#C8000000" Offset="0" />
+                    <GradientStop Color="#99000000" Offset="0.65" />
+                    <GradientStop Color="#00000000" Offset="1" />
+                </LinearGradientBrush>
+            </Grid.Background>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <!-- 拍摄日期：图库里的照片可以点，调整日期和时间（docs/design/date-location.md） -->
+                    <HyperlinkButton x:Name="DateButton" Click="DateButton_Click" Padding="0" VerticalAlignment="Center"
+                                     Foreground="White" ToolTipService.ToolTip="{l:T Text='调整日期和时间'}">
+                        <TextBlock x:Name="DateText" FontWeight="SemiBold" FontSize="16" />
+                    </HyperlinkButton>
+                    <!-- 拍摄地点：点了弹小菜单——在地图上看 / 改地名…（docs/design/place-override.md）/ 调整位置… -->
+                    <HyperlinkButton x:Name="PlaceButton" Click="PlaceButton_Click" Visibility="Collapsed"
+                                     Padding="4,0" FontSize="13" VerticalAlignment="Center"
+                                     ToolTipService.ToolTip="{l:T Text='在地图上查看、修改地名'}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <FontIcon Glyph="&#xE707;" FontSize="12" />
+                            <TextBlock x:Name="PlaceText" />
+                        </StackPanel>
+                        <FlyoutBase.AttachedFlyout>
+                            <MenuFlyout x:Name="PlaceMenu" Placement="TopEdgeAlignedLeft">
+                                <MenuFlyoutItem x:Name="PlaceMapItem" Text="{l:T Text='在地图上查看'}" Click="PlaceMap_Click">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE707;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem x:Name="PlaceRenameItem" Text="{l:T Text='修改地名…'}" Click="PlaceRename_Click">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8AC;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem x:Name="PlaceLocateItem" Text="{l:T Text='调整位置…'}" Click="EditPlace_Click">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE70F;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                            </MenuFlyout>
+                        </FlyoutBase.AttachedFlyout>
+                    </HyperlinkButton>
+                    <!-- 调整位置（docs/design/date-location.md）：有地名时是旁边的小铅笔，没有时是灰色的「添加位置」 -->
+                    <HyperlinkButton x:Name="EditPlaceButton" Click="EditPlace_Click" Visibility="Collapsed"
+                                     Padding="4,2" VerticalAlignment="Center" Foreground="#FFB0B0B0"
+                                     ToolTipService.ToolTip="{l:T Text='调整位置'}">
+                        <FontIcon Glyph="&#xE70F;" FontSize="12" />
+                    </HyperlinkButton>
+                    <HyperlinkButton x:Name="AddPlaceButton" Click="EditPlace_Click" Visibility="Collapsed"
+                                     Padding="4,0" FontSize="13" VerticalAlignment="Center" Foreground="#FFB0B0B0"
+                                     ToolTipService.ToolTip="{l:T Text='为此照片添加拍摄地点'}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <FontIcon Glyph="&#xE707;" FontSize="12" />
+                            <TextBlock Text="{l:T Text='添加位置'}" />
+                        </StackPanel>
+                    </HyperlinkButton>
+                </StackPanel>
+                <TextBlock x:Name="DetailText" FontSize="12" Foreground="#FFB0B0B0" TextTrimming="CharacterEllipsis"
+                           IsTextSelectionEnabled="True" />
+                <!-- 这张里认出的人和宠物（docs/design/people-pets.md 第 2 节）：点名字看他 / 她的照片 -->
+                <StackPanel x:Name="PeopleRow" Orientation="Horizontal" Spacing="2" Margin="0,2,0,0" Visibility="Collapsed">
+                    <FontIcon Glyph="&#xE77B;" FontSize="12" Foreground="#FFB0B0B0" Margin="0,0,4,0" VerticalAlignment="Center" />
+                    <StackPanel x:Name="PeopleLinks" Orientation="Horizontal" Spacing="2" />
+                </StackPanel>
+                <!-- 视觉查询记下的标签（docs/design/visual-lookup.md 第 2 节）：点名字 = 找相同的 -->
+                <StackPanel x:Name="LookupRow" Orientation="Horizontal" Spacing="2" Margin="0,2,0,0" Visibility="Collapsed">
+                    <TextBlock Text="{l:T Text='识别结果：'}" FontSize="12" Foreground="#FFB0B0B0" VerticalAlignment="Center" />
+                    <StackPanel x:Name="LookupLinks" Orientation="Horizontal" Spacing="2" />
+                </StackPanel>
+            </StackPanel>
+            <!-- 实况标记：鼠标悬停或点击播放；按住照片也能播放 -->
+            <Button x:Name="LiveButton" Grid.Column="1" Visibility="Collapsed" VerticalAlignment="Center"
+                    Click="LiveButton_Click" PointerEntered="LiveButton_PointerEntered" PointerExited="LiveButton_PointerExited"
+                    ToolTipService.ToolTip="{l:T Text='实况照片：悬停或按住照片播放 (空格)'}"
+                    Background="#40FFFFFF" BorderThickness="0" CornerRadius="12" Padding="10,3">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Grid Width="14" Height="14" VerticalAlignment="Center">
+                        <Ellipse Stroke="White" StrokeThickness="1.2" StrokeDashArray="1.4,1.4" />
+                        <Ellipse Width="8" Height="8" Stroke="White" StrokeThickness="1.2" />
+                        <Ellipse Width="3" Height="3" Fill="White" />
+                    </Grid>
+                    <TextBlock x:Name="LiveText" Text="{l:T Text='实况'}" FontSize="12" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <!-- 编辑过的照片：一键复原（原图从未被修改，删掉配方即可） -->
+            <Button x:Name="RevertButton" Grid.Column="2" Visibility="Collapsed" VerticalAlignment="Center"
+                    Background="Transparent" BorderThickness="0" Padding="10,6"
+                    ToolTipService.ToolTip="{l:T Text='已编辑 · 复原为原始照片'}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon Glyph="&#xE7A7;" FontSize="14" />
+                    <TextBlock Text="{l:T Text='复原'}" FontSize="13" VerticalAlignment="Center" />
+                </StackPanel>
+                <Button.Flyout>
+                    <Flyout x:Name="RevertFlyout">
+                        <StackPanel Spacing="10" MaxWidth="260">
+                            <TextBlock Text="{l:T Text='是否移除此照片的全部编辑？'}" FontWeight="SemiBold" />
+                            <TextBlock Text="{l:T Text='原图从未被修改，复原后照片将恢复为拍摄时的状态。'}" TextWrapping="Wrap" FontSize="12"
+                                       Foreground="#FFB0B0B0" />
+                            <Button Content="{l:T Text='复原'}" Click="RevertConfirm_Click" Style="{StaticResource AccentButtonStyle}" />
+                        </StackPanel>
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
+            <!-- 看图模式里不在图库的文件：没法收藏，改成「加入图库」（把所在文件夹加进来并扫描） -->
+            <Button x:Name="AddToLibraryButton" Grid.Column="3" Click="AddToLibrary_Click" Visibility="Collapsed"
+                    VerticalAlignment="Center" Background="#40FFFFFF" BorderThickness="0" CornerRadius="4" Padding="10,6"
+                    ToolTipService.ToolTip="{l:T Text='将此文件夹加入图库'}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon Glyph="&#xE710;" FontSize="14" />
+                    <TextBlock Text="{l:T Text='加入图库'}" FontSize="13" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <!-- 收藏：实心心形 = 已收藏 -->
+            <Button x:Name="FavoriteButton" Grid.Column="3" Click="Favorite_Click" VerticalAlignment="Center"
+                    Background="Transparent" BorderThickness="0" Padding="10,6" ToolTipService.ToolTip="{l:T Text='收藏 (.)'}">
+                <FontIcon x:Name="FavoriteIcon" Glyph="&#xEB51;" FontSize="16" />
+            </Button>
+            <Button x:Name="EditButton" Grid.Column="4" Click="Edit_Click" VerticalAlignment="Center"
+                    Background="Transparent" BorderThickness="0" Padding="10,6" ToolTipService.ToolTip="{l:T Text='编辑 (E)'}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon Glyph="&#xE70F;" FontSize="14" />
+                    <TextBlock Text="{l:T Text='编辑'}" FontSize="13" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center">
+                <ToggleButton x:Name="TextButton" Click="TextButton_Click" VerticalAlignment="Center"
+                              Background="Transparent" BorderThickness="0" Padding="10,6"
+                              ToolTipService.ToolTip="{l:T Text='照片中的文字 (T)'}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE8D2;" FontSize="14" />
+                        <TextBlock Text="{l:T Text='文字'}" FontSize="13" VerticalAlignment="Center" />
+                    </StackPanel>
+                </ToggleButton>
+                <!-- 抠出主体（docs/design/subject-cutout.md） -->
+                <ToggleButton x:Name="SubjectButton" Click="SubjectButton_Click" VerticalAlignment="Center"
+                              Background="Transparent" BorderThickness="0" Padding="10,6"
+                              ToolTipService.ToolTip="{l:T Text='提取主体 (S)'}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE8B3;" FontSize="14" />
+                        <TextBlock Text="{l:T Text='主体'}" FontSize="13" VerticalAlignment="Center" />
+                    </StackPanel>
+                </ToggleButton>
+                <!-- 视觉查询（docs/design/visual-lookup.md）：记了标签的照片按钮上带个小星标 -->
+                <ToggleButton x:Name="LookupButton" Click="LookupButton_Click" VerticalAlignment="Center"
+                              Background="Transparent" BorderThickness="0" Padding="10,6"
+                              ToolTipService.ToolTip="{l:T Text='视觉查询 (L)'}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Grid>
+                            <FontIcon Glyph="&#xE721;" FontSize="14" />
+                            <FontIcon x:Name="LookupStar" Glyph="&#xE735;" FontSize="8" Foreground="#FFFFD54F"
+                                      HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,-6,0" Visibility="Collapsed" />
+                        </Grid>
+                        <TextBlock Text="{l:T Text='查询'}" FontSize="13" VerticalAlignment="Center" />
+                    </StackPanel>
+                </ToggleButton>
+                <Button x:Name="ExportButton" Click="Export_Click" VerticalAlignment="Center"
+                        Background="Transparent" BorderThickness="0" Padding="10,6"
+                        ToolTipService.ToolTip="{l:T Text='导出为 JPEG（可缩小尺寸、移除位置信息等）'}">
+                    <FontIcon Glyph="&#xEDE1;" FontSize="14" />
+                </Button>
+                <!-- 分享：Windows 分享面板（docs/design/export-share.md） -->
+                <Button x:Name="ShareButton" Click="Share_Click" VerticalAlignment="Center"
+                        Background="Transparent" BorderThickness="0" Padding="10,6"
+                        ToolTipService.ToolTip="{l:T Text='分享（默认移除位置信息）'}">
+                    <FontIcon Glyph="&#xE72D;" FontSize="14" />
+                </Button>
+                <!-- 添加到相簿：菜单项由外面填（见 FillAlbumMenu） -->
+                <Button x:Name="AlbumButton" VerticalAlignment="Center" Background="Transparent" BorderThickness="0"
+                        Padding="10,6" ToolTipService.ToolTip="{l:T Text='添加到相簿'}">
+                    <FontIcon Glyph="&#xE8F4;" FontSize="14" />
+                    <Button.Flyout>
+                        <MenuFlyout x:Name="AlbumMenu" Opening="AlbumMenu_Opening" Placement="BottomEdgeAlignedRight" />
+                    </Button.Flyout>
+                </Button>
+                <!-- 删除：移到「最近删除」，30 天内可恢复 -->
+                <Button x:Name="DeleteButton" Click="Delete_Click" VerticalAlignment="Center" Background="Transparent"
+                        BorderThickness="0" Padding="10,6" ToolTipService.ToolTip="{l:T Text='删除 (Delete)'}">
+                    <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                </Button>
+                <!-- 最近删除里：恢复 / 立即删除 -->
+                <Button x:Name="RestoreButton" Click="Restore_Click" Visibility="Collapsed" VerticalAlignment="Center"
+                        Background="Transparent" BorderThickness="0" Padding="10,6" ToolTipService.ToolTip="{l:T Text='恢复到图库'}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE7A7;" FontSize="14" />
+                        <TextBlock Text="{l:T Text='恢复'}" FontSize="13" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="DeleteNowButton" Visibility="Collapsed" VerticalAlignment="Center" Background="Transparent"
+                        BorderThickness="0" Padding="10,6" ToolTipService.ToolTip="{l:T Text='立即删除 (Delete)'}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                        <TextBlock Text="{l:T Text='删除'}" FontSize="13" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <Flyout x:Name="DeleteNowFlyout">
+                            <StackPanel Spacing="10" MaxWidth="280">
+                                <TextBlock Text="{l:T Text='是否立即删除此照片？'}" FontWeight="SemiBold" />
+                                <TextBlock Text="{l:T Text='文件将移至 Windows 回收站，SmartPhoto 中的收藏、编辑和相簿记录将一并删除。'}"
+                                           TextWrapping="Wrap" FontSize="12" Foreground="#FFB0B0B0" />
+                                <Button Content="{l:T Text='删除'}" Click="DeleteNowConfirm_Click" Style="{StaticResource AccentButtonStyle}" />
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+            </StackPanel>
+            <TextBlock x:Name="CounterText" Grid.Column="6" VerticalAlignment="Center" Foreground="#FFB0B0B0" />
+            <Button Grid.Column="7" Click="Close_Click" ToolTipService.ToolTip="{l:T Text='关闭 (Esc)'}"
+                    Background="Transparent" BorderThickness="0" Padding="10">
+                <FontIcon Glyph="&#xE711;" FontSize="16" />
+            </Button>
+        </Grid>
+
+        <!-- 视频控制条 -->
+        <Grid x:Name="VideoBar" VerticalAlignment="Bottom" Visibility="Collapsed" Padding="20,28,20,14" ColumnSpacing="12">
+            <Grid.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#00000000" Offset="0" />
+                    <GradientStop Color="#B0000000" Offset="1" />
+                </LinearGradientBrush>
+            </Grid.Background>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button x:Name="VideoPlayButton" Click="VideoPlay_Click" IsTabStop="False"
+                    Background="Transparent" BorderThickness="0" Padding="8">
+                <FontIcon x:Name="VideoPlayIcon" Glyph="&#xE768;" FontSize="16" />
+            </Button>
+            <TextBlock x:Name="VideoPositionText" Grid.Column="1" VerticalAlignment="Center" FontSize="12"
+                       Foreground="#FFE0E0E0" MinWidth="36" TextAlignment="Right" Text="0:00" />
+            <Slider x:Name="VideoSlider" Grid.Column="2" VerticalAlignment="Center" IsTabStop="False"
+                    Minimum="0" Maximum="1" StepFrequency="0.01" IsThumbToolTipEnabled="False"
+                    ValueChanged="VideoSlider_ValueChanged" />
+            <TextBlock x:Name="VideoDurationText" Grid.Column="3" VerticalAlignment="Center" FontSize="12"
+                       Foreground="#FFE0E0E0" MinWidth="36" />
+            <Button x:Name="VideoMuteButton" Grid.Column="4" Click="VideoMute_Click" IsTabStop="False"
+                    Background="Transparent" BorderThickness="0" Padding="8">
+                <FontIcon x:Name="VideoMuteIcon" Glyph="&#xE767;" FontSize="16" />
+            </Button>
+        </Grid>
+
+        <!-- 上一张 / 下一张 -->
+        <Button x:Name="PrevButton" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="16,0,0,0"
+                Click="Prev_Click" ToolTipService.ToolTip="{l:T Text='上一张 (←)'}" CornerRadius="20" Width="40" Height="40" Padding="0"
+                Background="#60000000" BorderThickness="0">
+            <FontIcon Glyph="&#xE76B;" FontSize="14" />
+        </Button>
+        <Button x:Name="NextButton" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0"
+                Click="Next_Click" ToolTipService.ToolTip="{l:T Text='下一张 (→)'}" CornerRadius="20" Width="40" Height="40" Padding="0"
+                Background="#60000000" BorderThickness="0">
+            <FontIcon Glyph="&#xE76C;" FontSize="14" />
+        </Button>
+
+        <ProgressRing x:Name="LoadingRing" IsActive="False" Width="24" Height="24"
+                      HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,20,20" />
+
+        <!-- 提示（导出完成等），几秒后自动消失 -->
+        <Border x:Name="ToastBorder" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                Margin="0,0,0,80" Padding="16,10" CornerRadius="8" Background="#E0202020" MaxWidth="640">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <TextBlock x:Name="ToastText" TextWrapping="Wrap" FontSize="13" VerticalAlignment="Center" />
+                <HyperlinkButton x:Name="ToastAction" Visibility="Collapsed" Padding="4,0" FontSize="13"
+                                 VerticalAlignment="Center" Click="ToastAction_Click" />
+            </StackPanel>
+        </Border>
+
+        <!-- 主体模式的工具条 -->
+        <Border x:Name="SubjectBar" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                Margin="0,0,0,20" Padding="16,8" CornerRadius="10" Background="#E6181818">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock x:Name="SubjectStatusText" FontSize="13" VerticalAlignment="Center" Margin="0,0,10,0"
+                           MaxWidth="360" TextTrimming="CharacterEllipsis" />
+                <Button x:Name="SubjectAllButton" Content="{l:T Text='全部'}" Click="SubjectAll_Click" ToolTipService.ToolTip="{l:T Text='选择所有检测到的主体 (Ctrl+A)'}" />
+                <Button Content="{l:T Text='复制'}" Click="SubjectCopy_Click" Style="{StaticResource AccentButtonStyle}"
+                        ToolTipService.ToolTip="{l:T Text='复制为透明背景的 PNG (Ctrl+C)；未选择时复制全部'}" />
+                <Button Content="{l:T Text='保存为 PNG…'}" Click="SubjectSave_Click" />
+                <ToggleButton x:Name="SubjectStickerToggle" Content="{l:T Text='贴纸样式'}" Click="SubjectSticker_Click"
+                              ToolTipService.ToolTip="{l:T Text='复制、保存或拖出时添加白边和轻微阴影'}" />
+                <Button Content="{l:T Text='用于贺卡'}" Click="SubjectCard_Click" ToolTipService.ToolTip="{l:T Text='制作为贴纸，并用此照片制作贺卡'}" />
+                <Button Content="{l:T Text='完成'}" Click="SubjectDone_Click" ToolTipService.ToolTip="{l:T Text='退出 (Esc)'}" />
+            </StackPanel>
+        </Border>
+
+        <!-- 文字面板：右侧，列出认出的文字（可以选中一部分复制）、复制全部 -->
+        <Border x:Name="TextPanel" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Stretch"
+                Width="320" Margin="0,64,12,12" Padding="16,14" CornerRadius="10" Background="#E6181818">
+            <Grid RowSpacing="10">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid>
+                    <TextBlock Text="{l:T Text='照片里的文字'}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+                    <Button x:Name="CopyAllTextButton" Content="{l:T Text='复制全部'}" HorizontalAlignment="Right" Click="CopyAllText_Click" />
+                </Grid>
+                <TextBlock x:Name="TextStatus" Grid.Row="1" FontSize="12" TextWrapping="Wrap" Foreground="#FFB0B0B0"
+                           Visibility="Collapsed" />
+                <TextBox x:Name="TextContent" Grid.Row="2" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                         FontSize="13" BorderThickness="0" Background="Transparent"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto" />
+            </Grid>
+        </Border>
+
+        <!-- 视觉查询面板：右上，名字、类别、把握，找相同的 / 维基百科 / 不是这个，也可能是 -->
+        <Border x:Name="LookupPanel" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top"
+                Width="320" Margin="0,64,12,12" Padding="16,14" CornerRadius="10" Background="#E6181818">
+            <StackPanel Spacing="10">
+                <TextBlock Text="{l:T Text='识别结果'}" FontWeight="SemiBold" FontSize="14" />
+                <StackPanel x:Name="LookupBusy" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
+                    <ProgressRing IsActive="True" Width="16" Height="16" />
+                    <TextBlock Text="{l:T Text='正在识别…'}" FontSize="12" Foreground="#FFB0B0B0" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock x:Name="LookupStatus" FontSize="12" TextWrapping="Wrap" Foreground="#FFB0B0B0" Visibility="Collapsed" />
+                <StackPanel x:Name="LookupMain" Spacing="4" Visibility="Collapsed">
+                    <TextBlock x:Name="LookupName" FontSize="20" FontWeight="Bold" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                    <TextBlock x:Name="LookupKind" FontSize="12" Foreground="#FFB0B0B0" />
+                    <TextBlock x:Name="LookupDetail" FontSize="12" Foreground="#FFB0B0B0" TextWrapping="Wrap"
+                               IsTextSelectionEnabled="True" Visibility="Collapsed" />
+                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,8,0,0">
+                        <Button Content="{l:T Text='查找同类照片'}" Click="LookupSame_Click" Style="{StaticResource AccentButtonStyle}"
+                                ToolTipService.ToolTip="{l:T Text='搜索此名称，查看图库中的同类照片'}" />
+                        <Button x:Name="LookupWikiButton" Content="{l:T Text='在维基百科中查看'}" Click="LookupWiki_Click"
+                                ToolTipService.ToolTip="{l:T Text='在浏览器中打开（仅发送名称，不发送照片）'}" />
+                    </StackPanel>
+                    <HyperlinkButton Content="{l:T Text='识别有误'}" Click="LookupReject_Click" Padding="0" FontSize="12" Margin="0,2,0,0"
+                                     ToolTipService.ToolTip="{l:T Text='此照片将不再识别为此结果（可撤销）'}" />
+                </StackPanel>
+                <StackPanel x:Name="LookupOthers" Spacing="2" Visibility="Collapsed">
+                    <TextBlock Text="{l:T Text='也可能是'}" FontSize="12" Foreground="#FFB0B0B0" />
+                    <StackPanel x:Name="LookupOtherLinks" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- 编辑器：盖在查看器上面 -->
+        <editor:PhotoEditor x:Name="Editor" />
+    </Grid>
+</UserControl>

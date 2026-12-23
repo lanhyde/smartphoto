@@ -1,0 +1,7 @@
+# 文本文件在仓库里统一存 LF，检出时按系统转换（Windows 上是 CRLF）；二进制文件不动
+* text=auto
+*.png binary
+*.ico binary
+*.heic binary
+Assets/music/*.m4a filter=lfs diff=lfs merge=lfs -text
+Assets/models/*.onnx filter=lfs diff=lfs merge=lfs -text

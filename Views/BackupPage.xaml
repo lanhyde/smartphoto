@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 照片备份（docs/design/backup.md 第 2 节）：上次备份、正在备份的进度、三步：备份什么 / 打包方式 / 放在哪里 -->
+<UserControl
+    x:Class="SmartPhoto.Views.BackupPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:SmartPhoto.Localization">
+
+    <ScrollViewer HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Padding="28,16,28,32" Spacing="8" MaxWidth="760" HorizontalAlignment="Left">
+            <Grid>
+                <TextBlock x:Name="PageTitle" Text="{l:T Text='备份'}" FontSize="28" FontWeight="Bold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                <Button x:Name="RestoreModeButton" Content="{l:T Text='从备份恢复…'}" Click="RestoreMode_Click" HorizontalAlignment="Right" VerticalAlignment="Center"
+                        ToolTipService.ToolTip="{l:T Text='将备份中的照片恢复到图库，并将相簿、人物名字、编辑合并回图库'}" />
+                <HyperlinkButton x:Name="BackModeButton" Content="{l:T Text='← 返回备份'}" Click="BackMode_Click" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed" />
+            </Grid>
+            <StackPanel x:Name="BackupModePanel" Spacing="8">
+            <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                       Text="{l:T Text='将照片和视频打包为 zip，存放到另一块硬盘、移动硬盘、U 盘，或 OneDrive / Google Drive / Dropbox 的同步文件夹。照片本身已经过压缩，打包后体积不会减小；包内为原始文件，无需 SmartPhoto 也可双击打开。'}" />
+
+            <!-- 上次备份（选的文件夹里已经有备份时） -->
+            <Border x:Name="LastCard" Visibility="Collapsed" CornerRadius="8" Padding="16,12" Margin="0,12,0,0"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{l:T Text='此文件夹中的备份'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock x:Name="LastText" FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                    <HyperlinkButton x:Name="OpenFolderLink" Content="{l:T Text='打开文件夹'}" Click="OpenFolder_Click" Padding="0,2" />
+                </StackPanel>
+            </Border>
+
+            <!-- 正在备份 / 暂停了 -->
+            <Border x:Name="RunCard" Visibility="Collapsed" CornerRadius="8" Padding="16,12" Margin="0,12,0,0"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="8">
+                    <TextBlock x:Name="RunTitle" Text="{l:T Text='正在备份'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <ProgressBar x:Name="RunBar" Maximum="100" Value="{x:Bind Vm.BackupPercent, Mode=OneWay}" />
+                    <TextBlock Text="{x:Bind Vm.BackupProgressText, Mode=OneWay}" FontSize="13" TextWrapping="Wrap"
+                               Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button x:Name="PauseButton" Content="{l:T Text='暂停'}" Click="Pause_Click"
+                                ToolTipService.ToolTip="{l:T Text='已写入并校验的包将保留；继续时从中断处开始（正在写入的包将重新写入）'}" />
+                        <Button x:Name="ResumeButton" Content="{l:T Text='继续'}" Click="Resume_Click" Style="{StaticResource AccentButtonStyle}" />
+                        <Button x:Name="DiscardButton" Content="{l:T Text='停止'}" Click="Discard_Click" />
+                    </StackPanel>
+                    <TextBlock x:Name="RunHint" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                               Text="{l:T Text='备份期间可照常使用 SmartPhoto；离开此页面后备份仍会继续，左侧栏「备份」旁会显示进度。'}" />
+                </StackPanel>
+            </Border>
+
+            <!-- 上次的结果 -->
+            <InfoBar x:Name="ResultBar" IsOpen="False" IsClosable="True" Margin="0,8,0,0" />
+
+            <StackPanel x:Name="SetupPanel" Spacing="8">
+                <!-- 1. 备份什么 -->
+                <TextBlock Text="{l:T Text='1. 备份内容'}" Style="{StaticResource SectionTitleTextBlockStyle}" Margin="0,20,0,0" />
+                <RadioButtons x:Name="ScopeChoice" SelectionChanged="Scope_Changed" MaxColumns="4">
+                    <RadioButton Content="{l:T Text='整个图库'}" />
+                    <RadioButton Content="{l:T Text='选择文件夹'}" />
+                    <RadioButton Content="{l:T Text='选择年份'}" />
+                    <RadioButton Content="{l:T Text='选择相簿'}" />
+                </RadioButtons>
+                <VariableSizedWrapGrid x:Name="ChoiceHost" Orientation="Horizontal" ItemWidth="230" Visibility="Collapsed" Margin="0,4,0,0" />
+                <CheckBox x:Name="TrashCheck" Content="{l:T Text='同时备份「最近删除」中的项目'}" Click="Option_Changed" />
+                <CheckBox x:Name="VaultCheck" Content="{l:T Text='同时备份私密相册（已加密，恢复后使用原密码打开）'}" Click="Option_Changed" />
+                <TextBlock x:Name="SummaryText" FontSize="14" TextWrapping="Wrap" Foreground="{ThemeResource AppTextPrimaryBrush}" Margin="0,4,0,0" />
+                <TextBlock x:Name="SummaryNote" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}" Visibility="Collapsed" />
+
+                <!-- 2. 打包方式 -->
+                <TextBlock Text="{l:T Text='2. 打包方式'}" Style="{StaticResource SectionTitleTextBlockStyle}" Margin="0,20,0,0" />
+                <RadioButton x:Name="OneFileRadio" GroupName="Pack" Content="{l:T Text='打包为单个文件'}" Click="Option_Changed" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <RadioButton x:Name="SplitRadio" GroupName="Pack" Content="{l:T Text='分为多个文件，每个最大'}" Click="Option_Changed" VerticalAlignment="Center" />
+                    <ComboBox x:Name="SizeCombo" SelectionChanged="Size_Changed" VerticalAlignment="Center" MinWidth="100">
+                        <x:String>1 GB</x:String>
+                        <x:String>4 GB</x:String>
+                        <x:String>10 GB</x:String>
+                        <x:String>25 GB</x:String>
+                    </ComboBox>
+                </StackPanel>
+                <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                           Text="{l:T Text='分为多个文件时，每个文件均为完整的 zip，可单独打开；单个文件损坏仅影响其中的照片。FAT32 格式的 U 盘单个文件最大为 4 GB。'}" />
+
+                <!-- 3. 放在哪里 -->
+                <TextBlock Text="{l:T Text='3. 保存位置'}" Style="{StaticResource SectionTitleTextBlockStyle}" Margin="0,20,0,0" />
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="FolderBox" PlaceholderText="{l:T Text='选择一个文件夹，例如 F:\\SmartPhoto 备份'}" TextChanged="Folder_Changed"
+                             AutomationProperties.Name="{l:T Text='备份文件夹'}" />
+                    <Button Grid.Column="1" Content="{l:T Text='选择…'}" Click="PickFolder_Click" />
+                </Grid>
+                <TextBlock x:Name="DriveText" FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                <TextBlock x:Name="WarnText" FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource SystemFillColorCautionBrush}" Visibility="Collapsed" />
+
+                <Button x:Name="StartButton" Content="{l:T Text='开始备份'}" Style="{StaticResource AccentButtonStyle}" Click="Start_Click" Margin="0,16,0,0" />
+                <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}" Margin="0,8,0,0"
+                           Text="{l:T Text='再次备份到同一文件夹时，仅打包上次备份后新增或修改的照片。每个包写入后都会从磁盘读回校验。包内超过 4 GB 的单个视频在 Windows 自带的解压工具中显示不正确，请使用 7-Zip 或 SmartPhoto 的「从备份恢复」提取。'}" />
+            </StackPanel>
+            </StackPanel>
+
+            <!-- 从备份恢复（第 2 节最后、第 4 节） -->
+            <StackPanel x:Name="RestoreModePanel" Spacing="8" Visibility="Collapsed">
+                <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                           Text="{l:T Text='从备份中取回照片。图库中已有的照片（内容相同）将跳过；相簿、人物名称、编辑和收藏将合并回图库，有冲突时以当前内容为准。不会覆盖或删除任何现有文件。'}" />
+
+                <Border x:Name="RestoreRunCard" Visibility="Collapsed" CornerRadius="8" Padding="16,12" Margin="0,12,0,0"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="{l:T Text='正在恢复'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <ProgressBar Maximum="100" Value="{x:Bind Vm.RestorePercent, Mode=OneWay}" />
+                        <TextBlock Text="{x:Bind Vm.RestoreProgressText, Mode=OneWay}" FontSize="13" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                        <Button Content="{l:T Text='停止'}" Click="StopRestore_Click"
+                                ToolTipService.ToolTip="{l:T Text='已取出的照片将保留；再次恢复时会识别这些照片并继续'}" />
+                    </StackPanel>
+                </Border>
+                <InfoBar x:Name="RestoreResultBar" IsOpen="False" IsClosable="True" Margin="0,8,0,0" />
+
+                <StackPanel x:Name="RestoreSetupPanel" Spacing="8">
+                    <TextBlock Text="{l:T Text='1. 备份位置'}" Style="{StaticResource SectionTitleTextBlockStyle}" Margin="0,20,0,0" />
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="RestoreSourceBox" PlaceholderText="{l:T Text='存放备份的文件夹（包含 backup.json 和 SmartPhoto-….zip）'}" TextChanged="RestoreSource_Changed"
+                                 AutomationProperties.Name="{l:T Text='备份所在的文件夹'}" />
+                        <Button Grid.Column="1" Content="{l:T Text='选择…'}" Click="PickRestoreSource_Click" />
+                    </Grid>
+                    <TextBlock x:Name="RestoreSourceText" FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+
+                    <StackPanel x:Name="RestoreContentPanel" Spacing="8" Visibility="Collapsed">
+                        <TextBlock Text="{l:T Text='2. 恢复内容'}" Style="{StaticResource SectionTitleTextBlockStyle}" Margin="0,20,0,0" />
+                        <StackPanel x:Name="RestoreFolderHost" Spacing="2" />
+                        <CheckBox x:Name="RestoreDeletedCheck" Click="RestoreOption_Changed" />
+                        <CheckBox x:Name="RestoreLutCheck" Content="{l:T Text='同时恢复导入的 LUT'}" IsChecked="True" Click="RestoreOption_Changed" />
+                        <CheckBox x:Name="RestoreVaultCheck" Content="{l:T Text='同时恢复私密相册（使用原密码打开）'}" IsChecked="True" Click="RestoreOption_Changed" />
+
+                        <TextBlock Text="{l:T Text='3. 恢复位置'}" Style="{StaticResource SectionTitleTextBlockStyle}" Margin="0,20,0,0" />
+                        <RadioButton x:Name="RestoreOriginalRadio" GroupName="RestoreTarget" Content="{l:T Text='原位置'}" Click="RestoreOption_Changed" />
+                        <RadioButton x:Name="RestoreOtherRadio" GroupName="RestoreTarget" Content="{l:T Text='其他文件夹（按备份中的文件夹结构存放）'}" Click="RestoreOption_Changed" />
+                        <Grid ColumnSpacing="8" Margin="28,0,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="RestoreTargetBox" PlaceholderText="{l:T Text='例如 D:\\恢复的照片'}" TextChanged="RestoreTarget_Changed"
+                                     AutomationProperties.Name="{l:T Text='恢复目标文件夹'}" />
+                            <Button Grid.Column="1" Content="{l:T Text='选择…'}" Click="PickRestoreTarget_Click" />
+                        </Grid>
+                        <TextBlock x:Name="RestoreTargetNote" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}" Visibility="Collapsed" />
+
+                        <TextBlock x:Name="RestorePreviewText" FontSize="14" TextWrapping="Wrap" Foreground="{ThemeResource AppTextPrimaryBrush}" Margin="0,12,0,0" />
+                        <TextBlock x:Name="RestoreWarnText" FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource SystemFillColorCautionBrush}" Visibility="Collapsed" />
+                        <Button x:Name="StartRestoreButton" Content="{l:T Text='开始恢复'}" Style="{StaticResource AccentButtonStyle}" Click="StartRestore_Click" Margin="0,8,0,0" IsEnabled="False" />
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="SmartPhoto.Controls.Timeline.TimelineView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:SmartPhoto.Localization">
+
+    <Grid x:Name="RootGrid">
+        <ScrollViewer x:Name="Scroller"
+                      HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollMode="Enabled" VerticalScrollBarVisibility="Auto"
+                      ZoomMode="Disabled">
+            <!-- 左右 28px；底部留出悬浮视图切换条的位置 -->
+            <ItemsRepeater x:Name="Repeater" Margin="28,0,28,96" />
+        </ScrollViewer>
+
+        <!-- 年视图：每年一张大卡片（最小 320 × 240），点进去是那一年的「月」视图 -->
+        <ScrollViewer x:Name="YearScroller" Visibility="Collapsed"
+                      HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollMode="Enabled" VerticalScrollBarVisibility="Auto" ZoomMode="Disabled">
+            <ItemsRepeater x:Name="YearRepeater" Margin="28,16,28,120">
+                <ItemsRepeater.Layout>
+                    <UniformGridLayout MinItemWidth="320" MinItemHeight="240" MinRowSpacing="20" MinColumnSpacing="20"
+                                       ItemsStretch="Fill" />
+                </ItemsRepeater.Layout>
+            </ItemsRepeater>
+        </ScrollViewer>
+
+        <TextBlock x:Name="EmptyText" Text="{l:T Text='暂无照片。请在「设置 › 照片文件夹」中添加文件夹。'}"
+                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                   Foreground="{ThemeResource AppTextSecondaryBrush}" />
+
+        <!--
+          年 / 月 / 日 / 所有照片：胶囊形分段控件，悬浮在底部中央。
+          阴影靠 Translation 的 Z + ThemeShadow，WinUI 3 会自动投到后面的内容上
+          （不要给 ThemeShadow 加 Receivers：WinUI 3 里会直接 fail-fast 崩溃）。
+        -->
+        <Border x:Name="ModeBar" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24"
+                Padding="4" CornerRadius="21" Translation="0,0,32"
+                Background="{ThemeResource AppSegmentBackgroundBrush}"
+                BorderBrush="{ThemeResource AppKeyHintBorderBrush}" BorderThickness="1">
+            <Border.Shadow>
+                <ThemeShadow />
+            </Border.Shadow>
+            <StackPanel Orientation="Horizontal" Spacing="2">
+                <RadioButton x:Name="YearItem" GroupName="TimelineMode" Content="{l:T Text='年'}"
+                             Style="{StaticResource SegmentItemStyle}" Checked="Mode_Checked" />
+                <RadioButton x:Name="MonthItem" GroupName="TimelineMode" Content="{l:T Text='月'}"
+                             Style="{StaticResource SegmentItemStyle}" Checked="Mode_Checked" />
+                <RadioButton x:Name="DayItem" GroupName="TimelineMode" Content="{l:T Text='日'}" IsChecked="True"
+                             Style="{StaticResource SegmentItemStyle}" Checked="Mode_Checked" />
+                <RadioButton x:Name="AllItem" GroupName="TimelineMode" Content="{l:T Text='所有照片'}"
+                             Style="{StaticResource SegmentItemStyle}" Checked="Mode_Checked" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

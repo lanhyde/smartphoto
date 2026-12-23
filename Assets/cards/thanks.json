@@ -1,0 +1,28 @@
+// 谢谢 / 近况（横）：三张照片一排；标题「ありがとう」（可改）+ 正文 + 署名。
+// 单位毫米，纸 148×100。
+{
+  "id": "thanks",
+  "name": { "ja": "ありがとう・近況", "zh": "谢谢 · 近况" },
+  "category": "thanks",
+  "orientation": "landscape",
+  "background": { "color": "#F7F4EE" },
+  "decorations": [
+    { "kind": "line", "rect": [54, 84.5, 40, 0], "color": "#C9A55A", "strokeMm": 0.3 }
+  ],
+  "photos": [
+    { "id": "a", "rect": [6, 7, 44, 58], "cornerMm": 1 },
+    { "id": "b", "rect": [52, 7, 44, 58], "cornerMm": 1 },
+    { "id": "c", "rect": [98, 7, 44, 58], "cornerMm": 1 }
+  ],
+  "texts": [
+    { "id": "title", "label": { "ja": "タイトル", "zh": "标题" }, "rect": [6, 68, 136, 15], "font": "Yu Mincho",
+      "minPt": 16, "maxPt": 28, "align": "center", "color": "#2E2A26",
+      "default": { "ja": "ありがとう", "zh": "谢谢" } },
+    { "id": "message", "label": { "ja": "本文", "zh": "正文" }, "rect": [14, 86, 120, 7], "font": "Yu Gothic",
+      "minPt": 6.5, "maxPt": 9.5, "align": "center", "color": "#5A5148",
+      "default": { "ja": "おかげさまで元気に過ごしています", "zh": "托您的福，我们一切都好" } },
+    { "id": "signature", "label": { "ja": "差出人", "zh": "署名" }, "rect": [14, 93, 120, 6], "font": "Yu Gothic",
+      "minPt": 6, "maxPt": 8.5, "align": "center", "color": "#7A6E62",
+      "default": { "ja": "", "zh": "" } }
+  ]
+}

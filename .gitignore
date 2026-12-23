@@ -1,0 +1,41 @@
+# 构建输出
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+ARM64/
+*.binlog
+
+# Visual Studio / Rider
+.vs/
+.idea/
+*.user
+*.suo
+*.userprefs
+
+# MSIX 打包产物与签名证书（证书不能进仓库）
+AppPackages/
+BundleArtifacts/
+*.msix
+*.msixbundle
+*.appx
+*.appxbundle
+*.pfx
+
+# NuGet
+*.nupkg
+packages/
+
+# 资源压缩包：内容已解压在 Assets/ 里
+SmartPhoto-Assets.zip
+
+# 系统杂项
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Python 缓存
+__pycache__/
+*.pyc

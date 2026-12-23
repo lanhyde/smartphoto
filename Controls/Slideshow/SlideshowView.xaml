@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="SmartPhoto.Controls.Slideshow.SlideshowView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:SmartPhoto.Localization"
+    xmlns:win2d="using:Microsoft.Graphics.Canvas.UI.Xaml"
+    IsTabStop="True" UseSystemFocusVisuals="False"
+    PreviewKeyDown="OnPreviewKeyDown">
+
+    <UserControl.Resources>
+        <Style x:Key="BarButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="IsTabStop" Value="False" />
+        </Style>
+        <Style x:Key="BarToggle" TargetType="ToggleButton">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="IsTabStop" Value="False" />
+        </Style>
+    </UserControl.Resources>
+
+    <!-- 幻灯片放映（docs/design/slideshow.md）：黑底，两层图片交替淡入淡出 -->
+    <Grid x:Name="Root" RequestedTheme="Dark" Background="Black" PointerMoved="Root_PointerMoved" Tapped="Root_Tapped">
+        <Image x:Name="LayerA" Stretch="Uniform" Opacity="0" IsHitTestVisible="False" />
+        <Image x:Name="LayerB" Stretch="Uniform" Opacity="0" IsHitTestVisible="False" />
+        <!-- 回忆里的视频片段（docs/design/memory-clips.md 第 5 节）：两层交替，和照片一起淡入淡出 -->
+        <!-- 编辑过画面的片段画在 VideoCanvasA/B 上（docs/design/video-edit.md 第 8 节），淡入淡出的是外面那一层 -->
+        <Grid x:Name="VideoHostA" IsHitTestVisible="False">
+            <MediaPlayerElement x:Name="VideoA" Stretch="Uniform" AreTransportControlsEnabled="False" IsHitTestVisible="False" />
+            <win2d:CanvasSwapChainPanel x:Name="VideoCanvasA" IsHitTestVisible="False" />
+        </Grid>
+        <Grid x:Name="VideoHostB" IsHitTestVisible="False">
+            <MediaPlayerElement x:Name="VideoB" Stretch="Uniform" AreTransportControlsEnabled="False" IsHitTestVisible="False" />
+            <win2d:CanvasSwapChainPanel x:Name="VideoCanvasB" IsHitTestVisible="False" />
+        </Grid>
+
+        <!-- 回忆的标题卡（docs/design/memories.md 第 2 节）：封面压暗，中间写标题和日期；第一张照片出来时淡出 -->
+        <Grid x:Name="TitleOverlay" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False">
+            <Border Background="#73000000" />
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" Margin="48">
+                <TextBlock x:Name="TitleMain" FontSize="48" FontWeight="SemiBold" Foreground="White" TextAlignment="Center"
+                           TextWrapping="Wrap" MaxWidth="1100" />
+                <TextBlock x:Name="TitleDetail" FontSize="20" Foreground="#E6FFFFFF" TextAlignment="Center" TextWrapping="Wrap" />
+            </StackPanel>
+        </Grid>
+
+        <!-- 年度回顾的章节字幕（docs/design/year-review.md 第 4 节）：左下角一行小字，带一点阴影 -->
+        <Grid x:Name="CaptionPanel" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="48,0,48,48"
+              Opacity="0" Visibility="Collapsed" IsHitTestVisible="False">
+            <TextBlock x:Name="CaptionShadow" FontSize="22" Foreground="#A0000000" TextWrapping="Wrap" MaxWidth="900"
+                       RenderTransformOrigin="0,0">
+                <TextBlock.RenderTransform>
+                    <TranslateTransform X="1.5" Y="1.5" />
+                </TextBlock.RenderTransform>
+            </TextBlock>
+            <TextBlock x:Name="CaptionText" FontSize="22" Foreground="#F0FFFFFF" TextWrapping="Wrap" MaxWidth="900" />
+        </Grid>
+
+        <!-- 年度回顾的结尾卡：压暗 + 一行字，最后一张后面停 3 秒 -->
+        <Grid x:Name="EndCardOverlay" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False">
+            <Border Background="#73000000" />
+            <TextBlock x:Name="EndCardText" FontSize="32" FontWeight="Bold" Foreground="White" TextAlignment="Center"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="1100" Margin="48" />
+        </Grid>
+
+        <TextBlock x:Name="MessageText" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16"
+                   Foreground="#FFCCCCCC" TextWrapping="Wrap" MaxWidth="480" TextAlignment="Center" Visibility="Collapsed" />
+
+        <!-- 配乐的提示（比如 Spotify 读不到歌单）：顶上显示几秒 -->
+        <Border x:Name="NoticeBar" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,32,0,0" MaxWidth="560"
+                CornerRadius="8" Background="#D0202020" Padding="14,8" Visibility="Collapsed" IsHitTestVisible="False">
+            <TextBlock x:Name="NoticeText" FontSize="13" Foreground="#FFE0E0E0" TextWrapping="Wrap" />
+        </Border>
+
+        <!-- 控制条：鼠标一动出现，3 秒不动隐藏 -->
+        <Border x:Name="ControlBar" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,40"
+                CornerRadius="10" Background="#D0202020" Padding="12,8" Opacity="0" IsHitTestVisible="False"
+                PointerEntered="ControlBar_PointerEntered" PointerExited="ControlBar_PointerExited">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <Button x:Name="PrevButton" Click="Prev_Click" Style="{StaticResource BarButton}" ToolTipService.ToolTip="{l:T Text='上一张 (←)'}">
+                    <FontIcon Glyph="&#xE892;" FontSize="16" />
+                </Button>
+                <Button x:Name="PlayButton" Click="Play_Click" Style="{StaticResource BarButton}" ToolTipService.ToolTip="{l:T Text='暂停 (空格)'}">
+                    <FontIcon x:Name="PlayIcon" Glyph="&#xE769;" FontSize="16" />
+                </Button>
+                <Button x:Name="NextButton" Click="Next_Click" Style="{StaticResource BarButton}" ToolTipService.ToolTip="{l:T Text='下一张 (→)'}">
+                    <FontIcon Glyph="&#xE893;" FontSize="16" />
+                </Button>
+                <TextBlock x:Name="CounterText" VerticalAlignment="Center" FontSize="13" Foreground="#FFB0B0B0" Margin="6,0" MinWidth="64"
+                           TextAlignment="Center" />
+                <Border Width="1" Background="#40FFFFFF" Margin="4,6" />
+                <ComboBox x:Name="IntervalBox" SelectionChanged="Interval_SelectionChanged" DropDownClosed="Dropdown_Closed" VerticalAlignment="Center" MinWidth="88"
+                          ToolTipService.ToolTip="{l:T Text='每张显示时长'}">
+                    <ComboBoxItem Content="{l:T Text='3 秒'}" Tag="3" />
+                    <ComboBoxItem Content="{l:T Text='5 秒'}" Tag="5" />
+                    <ComboBoxItem Content="{l:T Text='8 秒'}" Tag="8" />
+                </ComboBox>
+                <!-- 转场（docs/design/slideshow.md）：淡入淡出 / 推拉 / 缩放 / 滑动 / 随机 -->
+                <ComboBox x:Name="TransitionBox" SelectionChanged="Transition_SelectionChanged" DropDownClosed="Dropdown_Closed"
+                          VerticalAlignment="Center" MinWidth="104" ToolTipService.ToolTip="{l:T Text='转场'}" />
+                <ToggleButton x:Name="ShuffleToggle" Click="Shuffle_Click" Style="{StaticResource BarToggle}" ToolTipService.ToolTip="{l:T Text='随机顺序'}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE8B1;" FontSize="14" />
+                        <TextBlock Text="{l:T Text='随机'}" FontSize="13" VerticalAlignment="Center" />
+                    </StackPanel>
+                </ToggleButton>
+                <!-- 回忆：情绪（换了马上换曲子，记住）、不要这张 -->
+                <Button x:Name="MoodButton" Style="{StaticResource BarButton}" ToolTipService.ToolTip="{l:T Text='情绪（更换配乐）'}" Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xEC4F;" FontSize="14" />
+                        <TextBlock x:Name="MoodText" FontSize="13" VerticalAlignment="Center" MaxWidth="220"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <MenuFlyout x:Name="MoodMenu" Opening="MoodMenu_Opening" Closed="Dropdown_Closed" />
+                    </Button.Flyout>
+                </Button>
+                <Button x:Name="RemovePhotoButton" Click="RemovePhoto_Click" Style="{StaticResource BarButton}" Visibility="Collapsed"
+                        ToolTipService.ToolTip="{l:T Text='此回忆今后不再使用此照片'}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE8D8;" FontSize="14" />
+                        <TextBlock Text="{l:T Text='排除此照片'}" FontSize="13" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="ExportVideoButton" Click="ExportVideo_Click" Style="{StaticResource BarButton}" Visibility="Collapsed"
+                        ToolTipService.ToolTip="{l:T Text='将此回忆导出为视频（使用当前配乐）'}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE714;" FontSize="14" />
+                        <TextBlock Text="{l:T Text='导出视频'}" FontSize="13" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="MusicButton" Style="{StaticResource BarButton}" ToolTipService.ToolTip="{l:T Text='背景音乐'}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon x:Name="MusicIcon" Glyph="&#xEC4F;" FontSize="14" />
+                        <TextBlock x:Name="MusicText" Text="{l:T Text='音乐'}" FontSize="13" VerticalAlignment="Center" MaxWidth="160"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <MenuFlyout x:Name="MusicMenu" Opening="MusicMenu_Opening" Closed="Dropdown_Closed" />
+                    </Button.Flyout>
+                </Button>
+                <Border Width="1" Background="#40FFFFFF" Margin="4,6" />
+                <Button Click="Close_Click" Style="{StaticResource BarButton}" ToolTipService.ToolTip="{l:T Text='退出 (Esc)'}">
+                    <FontIcon Glyph="&#xE711;" FontSize="16" />
+                </Button>
+            </StackPanel>
+        </Border>
+    </Grid>
+
+</UserControl>

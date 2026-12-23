@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="SmartPhoto.Controls.Editor.PhotoEditor"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:SmartPhoto.Localization"
+    xmlns:win2d="using:Microsoft.Graphics.Canvas.UI.Xaml"
+    IsTabStop="True" UseSystemFocusVisuals="False"
+    KeyDown="OnKeyDown">
+
+    <Grid RequestedTheme="Dark" Background="#FF0B0B0B">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="320" />
+        </Grid.ColumnDefinitions>
+
+        <!-- 左边：顶栏 + 预览 -->
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid Padding="16,10" ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="{l:T Text='取消'}" Click="Cancel_Click" ToolTipService.ToolTip="{l:T Text='放弃本次修改 (Esc)'}" />
+                    <Button x:Name="UndoButton" Click="Undo_Click" IsEnabled="False" ToolTipService.ToolTip="{l:T Text='撤销 (Ctrl+Z)'}">
+                        <FontIcon Glyph="&#xE7A7;" FontSize="14" />
+                    </Button>
+                    <Button x:Name="RedoButton" Click="Redo_Click" IsEnabled="False" ToolTipService.ToolTip="{l:T Text='重做 (Ctrl+Y)'}">
+                        <FontIcon Glyph="&#xE7A6;" FontSize="14" />
+                    </Button>
+                </StackPanel>
+                <TextBlock x:Name="TitleText" Grid.Column="1" Text="{l:T Text='编辑'}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           FontWeight="SemiBold" />
+                <Button x:Name="RevertButton" Grid.Column="2" Content="{l:T Text='复原'}" Click="Revert_Click"
+                        ToolTipService.ToolTip="{l:T Text='移除全部编辑，恢复原始照片（原图从未被修改）'}" />
+                <Button x:Name="DoneButton" Grid.Column="3" Content="{l:T Text='完成'}" Click="Done_Click" Style="{StaticResource AccentButtonStyle}"
+                        ToolTipService.ToolTip="{l:T Text='保存编辑 (Enter)。原图不会被修改，随时可以复原'}" />
+            </Grid>
+
+            <Grid Grid.Row="1">
+                <!-- 预览：效果链直接在 GPU 上画，拖滑块时实时更新；裁剪框也画在这里 -->
+                <win2d:CanvasControl x:Name="Preview" UseSharedDevice="True" ClearColor="#FF0B0B0B"
+                                     Draw="Preview_Draw" CreateResources="Preview_CreateResources"
+                                     PointerPressed="Preview_PointerPressed" PointerMoved="Preview_PointerMoved"
+                                     PointerReleased="Preview_PointerReleased" PointerCanceled="Preview_PointerReleased"
+                                     PointerCaptureLost="Preview_PointerReleased" />
+                <!-- 实况页拖动选帧时：直接显示视频（跟手），松手后再取精确的那一帧、套上编辑效果 -->
+                <MediaPlayerElement x:Name="ScrubVideo" Stretch="Uniform" Margin="28" IsHitTestVisible="False"
+                                    AreTransportControlsEnabled="False" Visibility="Collapsed" />
+                <!-- 实况页选了循环、来回：在预览上放做好的小视频（套了编辑） -->
+                <MediaPlayerElement x:Name="EffectVideo" Stretch="Uniform" Margin="28" IsHitTestVisible="False"
+                                    AreTransportControlsEnabled="False" Visibility="Collapsed" />
+                <ProgressRing x:Name="LoadingRing" IsActive="False" Width="32" Height="32" />
+                <!-- 修补：正在补的那一笔上的小转圈（位置在代码里设） -->
+                <ProgressRing x:Name="RetouchRing" IsActive="False" Visibility="Collapsed" Width="28" Height="28"
+                              HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" />
+                <TextBlock x:Name="ErrorText" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           TextWrapping="Wrap" MaxWidth="420" TextAlignment="Center" Foreground="#FFCCCCCC" />
+                <!-- 按住看原图 -->
+                <Button x:Name="CompareButton" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16"
+                        Background="#60000000" BorderThickness="0" Padding="12,6" IsTabStop="False"
+                        ToolTipService.ToolTip="{l:T Text='按住查看原图'}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE7B3;" FontSize="14" />
+                        <TextBlock Text="{l:T Text='按住查看原图'}" FontSize="12" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Grid>
+
+        <!-- 右边：工具 -->
+        <Grid Grid.Column="1" Background="#FF161616">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <SelectorBar x:Name="Tabs" SelectionChanged="Tabs_SelectionChanged" Margin="8,6,8,0">
+                <SelectorBarItem x:Name="ClipTab" Text="{l:T Text='剪辑'}" Visibility="Collapsed" />
+                <SelectorBarItem x:Name="AdjustTab" Text="{l:T Text='调整'}" IsSelected="True" />
+                <SelectorBarItem x:Name="FilterTab" Text="{l:T Text='滤镜'}" />
+                <SelectorBarItem x:Name="CropTab" Text="{l:T Text='裁剪'}" />
+                <SelectorBarItem x:Name="RetouchTab" Text="{l:T Text='修补'}" />
+                <SelectorBarItem x:Name="LiveTab" Text="{l:T Text='实况'}" Visibility="Collapsed" />
+            </SelectorBar>
+
+            <ScrollViewer Grid.Row="1" Padding="16,8,16,16" VerticalScrollBarVisibility="Auto">
+                <Grid>
+                    <!-- 剪辑（视频，docs/design/video-edit.md 第 5、6、9 节）：胶片条 + 两头的把手剪头尾、去掉声音、存这一帧为照片 -->
+                    <StackPanel x:Name="ClipPanel" Visibility="Collapsed" Spacing="12">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="ClipPlayButton" Click="ClipPlay_Click" ToolTipService.ToolTip="{l:T Text='播放 (空格)'}">
+                                <FontIcon x:Name="ClipPlayIcon" Glyph="&#xE768;" FontSize="14" />
+                            </Button>
+                            <TextBlock x:Name="ClipTimeText" Grid.Column="1" VerticalAlignment="Center" FontSize="13" />
+                        </Grid>
+                        <!-- 胶片条：两头黄色把手拖着剪，中间白线是播放位置；点别的地方跳过去 -->
+                        <Grid x:Name="TrimHost" Height="64" CornerRadius="4" Background="#FF282828"
+                              PointerPressed="TrimHost_PointerPressed" PointerMoved="TrimHost_PointerMoved"
+                              PointerReleased="TrimHost_PointerReleased" PointerCanceled="TrimHost_PointerReleased"
+                              PointerCaptureLost="TrimHost_PointerReleased" SizeChanged="TrimHost_SizeChanged">
+                            <Grid x:Name="TrimStrip" IsHitTestVisible="False" />
+                            <Rectangle x:Name="TrimShadeLeft" Fill="#B0000000" HorizontalAlignment="Left" IsHitTestVisible="False" />
+                            <Rectangle x:Name="TrimShadeRight" Fill="#B0000000" HorizontalAlignment="Right" IsHitTestVisible="False" />
+                            <Border x:Name="TrimFrame" HorizontalAlignment="Left" BorderBrush="#FFF5C518" BorderThickness="0,3"
+                                    IsHitTestVisible="False" />
+                            <Border x:Name="TrimStartHandle" Width="14" HorizontalAlignment="Left" Background="#FFF5C518"
+                                    CornerRadius="5,0,0,5" IsHitTestVisible="False">
+                                <FontIcon Glyph="&#xE76B;" FontSize="10" Foreground="#FF202020" />
+                            </Border>
+                            <Border x:Name="TrimEndHandle" Width="14" HorizontalAlignment="Left" Background="#FFF5C518"
+                                    CornerRadius="0,5,5,0" IsHitTestVisible="False">
+                                <FontIcon Glyph="&#xE76C;" FontSize="10" Foreground="#FF202020" />
+                            </Border>
+                            <Border x:Name="TrimPlayhead" Width="3" HorizontalAlignment="Left" Background="White" Margin="0,-4"
+                                    BorderBrush="#80000000" BorderThickness="1,0" IsHitTestVisible="False" />
+                            <ProgressRing x:Name="TrimLoading" IsActive="False" Width="20" Height="20" />
+                        </Grid>
+                        <TextBlock x:Name="TrimText" FontSize="12" Foreground="#FFB0B0B0" Margin="0,-4,0,0" />
+                        <ToggleSwitch x:Name="MuteSwitch" Header="{l:T Text='移除声音'}" OnContent="{l:T Text='已移除'}" OffContent="{l:T Text='保留'}" Toggled="Mute_Toggled" />
+                        <TextBlock x:Name="NoAudioText" Visibility="Collapsed" FontSize="12" Foreground="#FF909090" Margin="0,-8,0,0"
+                                   Text="{l:T Text='此视频原本无音轨。'}" />
+                        <StackPanel Spacing="6">
+                            <Button x:Name="SaveFrameButton" Click="SaveFrame_Click"
+                                    ToolTipService.ToolTip="{l:T Text='将当前帧（应用调色和裁剪）保存为照片，与视频文件放在同一目录'}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE722;" FontSize="14" />
+                                    <TextBlock Text="{l:T Text='将此帧保存为照片'}" />
+                                </StackPanel>
+                            </Button>
+                            <TextBlock x:Name="SaveFrameText" Visibility="Collapsed" FontSize="12" TextWrapping="Wrap" Foreground="#FFB0B0B0" />
+                        </StackPanel>
+                        <TextBlock x:Name="HdrNoteText" Visibility="Collapsed" FontSize="12" TextWrapping="Wrap" Foreground="#FFE0B060"
+                                   Text="{l:T Text='HDR 视频：将导出为普通视频，色彩会比在手机上观看时略显平淡。'}" />
+                        <TextBlock FontSize="12" Foreground="#FF909090" TextWrapping="Wrap"
+                                   Text="{l:T Text='拖动两端的黄色手柄剪去开头和结尾。空格键：播放 / 暂停；逗号 / 句号：逐帧移动；I / O：将当前位置设为开头 / 结尾。原视频不会被修改，导出时才生成新文件。'}" />
+                    </StackPanel>
+
+                    <!-- 调整：滑块在代码里生成 -->
+                    <StackPanel x:Name="AdjustPanel" Spacing="2">
+                        <!-- 老照片自动上色（docs/design/colorize.md 第 2 节）：黑白 / 泛黄的照片才有提示条 -->
+                        <StackPanel x:Name="ColorizeSection" Spacing="6" Margin="0,4,0,6">
+                            <Border x:Name="ColorizeHint" Visibility="Collapsed" CornerRadius="4" Background="#FF2A2A20" Padding="8,6">
+                                <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="#FFE0D090" Text="{l:T Text='此照片可能是黑白照片，可尝试自动上色。'}" />
+                            </Border>
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="ColorizeButton" HorizontalAlignment="Stretch" Click="Colorize_Click"
+                                        ToolTipService.ToolTip="{l:T Text='使用本机的上色模型推测颜色，明暗和细节沿用原照片（照片不会上传）'}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE790;" FontSize="14" />
+                                        <TextBlock x:Name="ColorizeButtonText" Text="{l:T Text='自动上色'}" FontSize="13" />
+                                    </StackPanel>
+                                </Button>
+                                <ProgressRing x:Name="ColorizeRing" Grid.Column="1" Width="20" Height="20" IsActive="False" />
+                            </Grid>
+                            <StackPanel x:Name="ColorizeOptions" Visibility="Collapsed" Spacing="6">
+                                <Grid ColumnSpacing="6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <ToggleButton x:Name="LookNatural" Tag="natural" Click="ColorizeLook_Click" HorizontalAlignment="Stretch" Padding="4">
+                                        <StackPanel Spacing="3">
+                                            <Image x:Name="LookNaturalImage" Height="52" Stretch="UniformToFill" />
+                                            <TextBlock Text="{l:T Text='自然'}" FontSize="12" HorizontalAlignment="Center" />
+                                        </StackPanel>
+                                    </ToggleButton>
+                                    <ToggleButton x:Name="LookVintage" Grid.Column="1" Tag="vintage" Click="ColorizeLook_Click" HorizontalAlignment="Stretch" Padding="4">
+                                        <StackPanel Spacing="3">
+                                            <Image x:Name="LookVintageImage" Height="52" Stretch="UniformToFill" />
+                                            <TextBlock Text="{l:T Text='怀旧'}" FontSize="12" HorizontalAlignment="Center" />
+                                        </StackPanel>
+                                    </ToggleButton>
+                                    <ToggleButton x:Name="LookVivid" Grid.Column="2" Tag="vivid" Click="ColorizeLook_Click" HorizontalAlignment="Stretch" Padding="4">
+                                        <StackPanel Spacing="3">
+                                            <Image x:Name="LookVividImage" Height="52" Stretch="UniformToFill" />
+                                            <TextBlock Text="{l:T Text='鲜艳'}" FontSize="12" HorizontalAlignment="Center" />
+                                        </StackPanel>
+                                    </ToggleButton>
+                                </Grid>
+                                <Grid>
+                                    <TextBlock Text="{l:T Text='上色强度'}" FontSize="13" />
+                                    <TextBlock x:Name="ColorizeStrengthText" HorizontalAlignment="Right" FontSize="13" Foreground="#FFB0B0B0" />
+                                </Grid>
+                                <Slider x:Name="ColorizeStrength" Minimum="0" Maximum="100" StepFrequency="1" Value="100" Margin="0,-6,0,0"
+                                        ValueChanged="ColorizeStrength_ValueChanged" IsThumbToolTipEnabled="False" />
+                                <HyperlinkButton Content="{l:T Text='移除上色'}" Click="ColorizeRemove_Click" Padding="0" FontSize="13" />
+                            </StackPanel>
+                            <TextBlock x:Name="ColorizeStatusText" Visibility="Collapsed" FontSize="12" TextWrapping="Wrap" Foreground="#FFE0B060" />
+                        </StackPanel>
+                        <!-- 一键自动增强（docs/design/auto-enhance.md）：设八个滑块，可以接着调或撤销 -->
+                        <StackPanel Spacing="4" Margin="0,4,0,0">
+                            <Button x:Name="AutoButton" HorizontalAlignment="Stretch" Click="Auto_Click"
+                                    ToolTipService.ToolTip="{l:T Text='根据照片的明暗和颜色自动设置曝光、亮度、对比度等滑块，之后可以继续调整或撤销'}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="&#x2728;" FontFamily="Segoe UI Emoji" FontSize="13" />
+                                    <TextBlock Text="{l:T Text='自动'}" FontSize="13" />
+                                </StackPanel>
+                            </Button>
+                            <TextBlock x:Name="AutoStatusText" Visibility="Collapsed" FontSize="12" TextWrapping="Wrap" Foreground="#FFB0B0B0" />
+                        </StackPanel>
+                        <!-- 实时直方图（docs/design/lut-histogram.md 2.2）：红、绿、蓝叠在一起，滑块下面的行在代码里加 -->
+                        <Border CornerRadius="4" Background="#FF202020" Margin="0,4,0,10" Padding="6,6,6,4">
+                            <win2d:CanvasControl x:Name="HistogramCanvas" Height="64" UseSharedDevice="True"
+                                                 ClearColor="#00000000" Draw="Histogram_Draw" />
+                        </Border>
+                    </StackPanel>
+
+                    <!-- 滤镜 -->
+                    <StackPanel x:Name="FilterPanel" Visibility="Collapsed" Spacing="12">
+                        <VariableSizedWrapGrid x:Name="FilterGrid" Orientation="Horizontal" ItemWidth="92" ItemHeight="112" />
+                        <!-- 导入的 LUT（docs/design/lut-histogram.md）：右键删除 -->
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{l:T Text='我的 LUT'}" FontSize="13" />
+                            <VariableSizedWrapGrid x:Name="LutGrid" Orientation="Horizontal" ItemWidth="92" ItemHeight="112" />
+                            <Button Click="ImportLut_Click" ToolTipService.ToolTip="{l:T Text='导入 .cube 格式的 3D LUT（可多选）'}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE8B5;" FontSize="13" />
+                                    <TextBlock Text="{l:T Text='导入 LUT…'}" FontSize="13" />
+                                </StackPanel>
+                            </Button>
+                            <TextBlock x:Name="LutMessageText" Visibility="Collapsed" FontSize="12" TextWrapping="Wrap" Foreground="#FFE0B060" />
+                        </StackPanel>
+                        <StackPanel x:Name="FilterIntensityRow" Spacing="0">
+                            <Grid>
+                                <TextBlock Text="{l:T Text='强度'}" FontSize="13" />
+                                <TextBlock x:Name="FilterIntensityText" HorizontalAlignment="Right" FontSize="13" Foreground="#FFB0B0B0" />
+                            </Grid>
+                            <Slider x:Name="FilterIntensity" Minimum="0" Maximum="100" StepFrequency="1" Value="100"
+                                    ValueChanged="FilterIntensity_ValueChanged" IsThumbToolTipEnabled="False" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- 修补：去污点 / 去路人（docs/design/retouch.md 第 2 节） -->
+                    <StackPanel x:Name="RetouchPanel" Visibility="Collapsed" Spacing="12">
+                        <TextBlock x:Name="RetouchKeyFrameText" Visibility="Collapsed" FontSize="13" TextWrapping="Wrap" Foreground="#FFE0B060"
+                                   Text="{l:T Text='已选择视频中的一帧作为主照片：请先在「实况」页切换回原照片，才能修补。'}" />
+                        <StackPanel x:Name="RetouchTools" Spacing="12">
+                            <TextBlock Text="{l:T Text='涂抹要移除的内容，松开后自动修补。'}" FontSize="13" TextWrapping="Wrap" />
+                            <!-- 画笔 / 点选（点选：docs/design/subject-cutout.md 第 4 节） -->
+                            <RadioButtons x:Name="RetouchModeChoice" MaxColumns="2" SelectedIndex="0"
+                                          SelectionChanged="RetouchModeChoice_SelectionChanged">
+                                <RadioButton Content="{l:T Text='画笔'}" />
+                                <RadioButton Content="{l:T Text='点选'}" />
+                            </RadioButtons>
+                            <StackPanel x:Name="RetouchPickPanel" Visibility="Collapsed">
+                                <TextBlock x:Name="RetouchPickText" FontSize="12" TextWrapping="Wrap" Foreground="#FFB0B0B0" />
+                            </StackPanel>
+                            <StackPanel x:Name="BrushSizePanel" Spacing="0">
+                                <Grid>
+                                    <TextBlock Text="{l:T Text='画笔大小'}" FontSize="13" />
+                                    <TextBlock x:Name="BrushSizeText" HorizontalAlignment="Right" FontSize="13" Foreground="#FFB0B0B0" />
+                                </Grid>
+                                <Slider x:Name="BrushSlider" Minimum="0.5" Maximum="15" StepFrequency="0.5" Value="3"
+                                        ValueChanged="BrushSlider_ValueChanged" IsThumbToolTipEnabled="False" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="ShowStrokesSwitch" Header="{l:T Text='显示涂抹区域'}" OnContent="{l:T Text='开'}" OffContent="{l:T Text='关'}"
+                                          Toggled="ShowStrokes_Toggled" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <ProgressRing x:Name="RetouchBusyRing" IsActive="False" Width="16" Height="16" />
+                                <TextBlock x:Name="RetouchStatusText" FontSize="12" Foreground="#FFB0B0B0" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <TextBlock x:Name="RetouchHintText" Visibility="Collapsed" FontSize="12" TextWrapping="Wrap" Foreground="#FFE0B060" />
+                            <TextBlock Text="{l:T Text='修补结果仅用于 SmartPhoto 中的显示和导出，原图不会被修改。'}" FontSize="12"
+                                       Foreground="#FF909090" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- 实况：从视频里挑一帧当主照片 -->
+                    <StackPanel x:Name="LivePanel" Visibility="Collapsed" Spacing="12">
+                        <!-- 效果（docs/design/live-effects.md 第 9 节）：每个按钮是这张的小预览，循环、来回悬停时在按钮里放 -->
+                        <Grid ColumnSpacing="6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="EffectLiveButton" Grid.Column="0" Tag="Live" Click="Effect_Click"
+                                    Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                    BorderThickness="2" CornerRadius="6" Background="#FF282828">
+                                <StackPanel Spacing="3" Padding="0,0,0,4">
+                                    <Grid Height="58" CornerRadius="4,4,0,0" Background="#FF1A1A1A">
+                                        <Image x:Name="EffectLiveImage" Stretch="UniformToFill" />
+                                    </Grid>
+                                    <TextBlock Text="{l:T Text='实况'}" FontSize="12" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="EffectLoopButton" Grid.Column="1" Tag="Loop" Click="Effect_Click" PointerEntered="EffectButton_PointerEntered" PointerExited="EffectButton_PointerExited"
+                                    Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                    BorderThickness="2" CornerRadius="6" Background="#FF282828">
+                                <StackPanel Spacing="3" Padding="0,0,0,4">
+                                    <Grid Height="58" CornerRadius="4,4,0,0" Background="#FF1A1A1A">
+                                        <Image x:Name="EffectLoopImage" Stretch="UniformToFill" />
+                                        <MediaPlayerElement x:Name="EffectLoopVideo" Stretch="UniformToFill" AreTransportControlsEnabled="False"
+                                                            IsHitTestVisible="False" Visibility="Collapsed" />
+                                    </Grid>
+                                    <TextBlock Text="{l:T Text='循环'}" FontSize="12" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="EffectBounceButton" Grid.Column="2" Tag="Bounce" Click="Effect_Click" PointerEntered="EffectButton_PointerEntered" PointerExited="EffectButton_PointerExited"
+                                    Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                    BorderThickness="2" CornerRadius="6" Background="#FF282828">
+                                <StackPanel Spacing="3" Padding="0,0,0,4">
+                                    <Grid Height="58" CornerRadius="4,4,0,0" Background="#FF1A1A1A">
+                                        <Image x:Name="EffectBounceImage" Stretch="UniformToFill" />
+                                        <MediaPlayerElement x:Name="EffectBounceVideo" Stretch="UniformToFill" AreTransportControlsEnabled="False"
+                                                            IsHitTestVisible="False" Visibility="Collapsed" />
+                                    </Grid>
+                                    <TextBlock Text="{l:T Text='来回'}" FontSize="12" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="EffectLongExposureButton" Grid.Column="3" Tag="LongExposure" Click="Effect_Click"
+                                    Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                    BorderThickness="2" CornerRadius="6" Background="#FF282828">
+                                <StackPanel Spacing="3" Padding="0,0,0,4">
+                                    <Grid Height="58" CornerRadius="4,4,0,0" Background="#FF1A1A1A">
+                                        <Image x:Name="EffectLongExposureImage" Stretch="UniformToFill" />
+                                        <ProgressRing x:Name="EffectLongExposureRing" IsActive="False" Width="18" Height="18" />
+                                    </Grid>
+                                    <TextBlock Text="{l:T Text='长曝光'}" FontSize="12" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        <TextBlock x:Name="EffectNoteText" FontSize="12" TextWrapping="Wrap" Foreground="#FFB0B0B0" Margin="0,-4,0,0" />
+                        <Rectangle Height="1" Fill="#FF333333" />
+                        <TextBlock x:Name="KeyFrameOffText" Visibility="Collapsed" FontSize="12" TextWrapping="Wrap" Foreground="#FFE0B060"
+                                   Text="{l:T Text='长曝光不使用主照片（已选的帧会保留，切换回其他效果时仍然有效）。'}" />
+                        <StackPanel x:Name="KeyFrameSection" Spacing="12">
+                        <TextBlock x:Name="LiveStatusText" FontSize="13" TextWrapping="Wrap" />
+                        <!-- 胶片条：点哪里就跳到哪里；下面的滑块逐帧拖 -->
+                        <Grid x:Name="FilmStripHost" Height="64" CornerRadius="4" Background="#FF282828"
+                              Tapped="FilmStrip_Tapped">
+                            <Grid x:Name="FilmStrip" />
+                            <Border x:Name="FilmCursor" Width="3" HorizontalAlignment="Left" Background="White"
+                                    BorderBrush="#80000000" BorderThickness="1,0" IsHitTestVisible="False" />
+                            <ProgressRing x:Name="FilmLoading" IsActive="False" Width="20" Height="20" />
+                        </Grid>
+                        <Slider x:Name="FrameSlider" Minimum="0" Maximum="1" StepFrequency="1" IsThumbToolTipEnabled="False"
+                                ValueChanged="FrameSlider_ValueChanged" />
+                        <TextBlock x:Name="FrameTimeText" FontSize="12" Foreground="#FFB0B0B0" Margin="0,-10,0,0" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button x:Name="SetKeyFrameButton" Content="{l:T Text='设为主照片'}" Click="SetKeyFrame_Click"
+                                    Style="{StaticResource AccentButtonStyle}" />
+                            <Button x:Name="UseOriginalButton" Content="{l:T Text='使用原照片'}" Click="UseOriginal_Click" />
+                        </StackPanel>
+                        <TextBlock Text="{l:T Text='视频帧的分辨率低于原照片（与 iPhone 相同）。原照片不会被修改，可随时复原。'}"
+                                   FontSize="12" Foreground="#FF909090" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- 裁剪 -->
+                    <StackPanel x:Name="CropPanel" Visibility="Collapsed" Spacing="14">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Click="RotateLeft_Click" ToolTipService.ToolTip="{l:T Text='向左旋转 90°'}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE7AD;" FontSize="14" />
+                                    <TextBlock Text="{l:T Text='旋转'}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Click="Flip_Click" ToolTipService.ToolTip="{l:T Text='水平翻转'}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE8AB;" FontSize="14" />
+                                    <TextBlock Text="{l:T Text='翻转'}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Content="{l:T Text='重置'}" Click="ResetCrop_Click" ToolTipService.ToolTip="{l:T Text='移除裁剪、旋转和拉直'}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <Grid>
+                                <TextBlock Text="{l:T Text='拉直'}" FontSize="13" DoubleTapped="StraightenLabel_DoubleTapped"
+                                           ToolTipService.ToolTip="{l:T Text='双击重置'}" />
+                                <TextBlock x:Name="StraightenText" HorizontalAlignment="Right" FontSize="13" Foreground="#FFB0B0B0" />
+                            </Grid>
+                            <Slider x:Name="StraightenSlider" Minimum="-45" Maximum="45" StepFrequency="0.1" Value="0"
+                                    ValueChanged="Straighten_ValueChanged" IsThumbToolTipEnabled="False" />
+                        </StackPanel>
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{l:T Text='比例'}" FontSize="13" />
+                            <VariableSizedWrapGrid x:Name="AspectGrid" Orientation="Horizontal" ItemWidth="92" ItemHeight="40" />
+                        </StackPanel>
+                        <TextBlock Text="{l:T Text='拖动裁剪框的四角或四边可调整范围，拖动框内区域可移动裁剪框。'}" FontSize="12" Foreground="#FF909090"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

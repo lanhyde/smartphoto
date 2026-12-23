@@ -1,0 +1,16 @@
+<!--
+  SmartPhoto 的 MSI 安装包（docs/design/release.md 第 13 节、第 3b 步）。不要直接编译，用 build-msi.ps1：
+  它先编出不打包、自包含的应用放到 obj\installer\app，再带上版本号、扩展名列表编这个工程。
+  WiX 用 5.0.2：许可证是 MS-RL；6.0 起要接受带维护费的 EULA（OSMF），先不升。
+-->
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <PropertyGroup>
+    <OutputName>SmartPhoto</OutputName>
+    <Platform>x64</Platform>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <DefineConstants>$(DefineConstants);AppDir=$(AppDir);Version=$(ProductVersion)</DefineConstants>
+    <!-- 只给当前用户装（第 13.6 节第 2 条）：文件放在用户目录，ICE38/64/91 是针对按机器安装的检查。
+         ICE03：有几个第三方 DLL 的版本资源里写的语言编号 MSI 不认（只用于覆盖文件时比较，不影响安装） -->
+    <SuppressIces>ICE03;ICE38;ICE64;ICE91</SuppressIces>
+  </PropertyGroup>
+</Project>

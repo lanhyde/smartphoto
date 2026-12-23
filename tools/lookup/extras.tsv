@@ -1,0 +1,179 @@
+# 类别<TAB>Wikidata 的英文名（区分大小写）。第 0 步发现漏掉的、和中日常见的东西。
+cat	tabby cat
+cat	calico cat
+cat	tortoiseshell cat
+cat	tuxedo cat
+cat	bicolor cat
+cat	ginger cat
+plant	Zinnia
+plant	Zinnia elegans
+plant	Prunus serrulata
+plant	cherry blossom
+plant	Prunus mume
+plant	Chrysanthemum × morifolium
+plant	Hydrangea macrophylla
+plant	Cosmos bipinnatus
+plant	Lavandula angustifolia
+plant	Wisteria
+plant	Camellia japonica
+plant	Ginkgo biloba
+plant	Acer palmatum
+plant	Nelumbo nucifera
+plant	Nymphaea
+plant	Osmanthus fragrans
+plant	Paeonia suffruticosa
+plant	Paeonia lactiflora
+plant	Magnolia
+plant	Brassica napus
+plant	Helianthus annuus
+plant	Muhlenbergia capillaris
+plant	Lycoris radiata
+plant	Celosia
+plant	Salvia splendens
+plant	Viola × wittrockiana
+plant	Bellis perennis
+plant	Phalaenopsis
+plant	Monstera deliciosa
+plant	Epipremnum aureum
+plant	Bougainvillea
+plant	Gerbera
+plant	Petunia
+plant	Begonia
+plant	Rhododendron
+plant	Euphorbia pulcherrima
+plant	Tagetes erecta
+plant	Calendula officinalis
+plant	Papaver rhoeas
+plant	Gladiolus
+plant	Tulipa
+plant	Lilium
+plant	Narcissus
+plant	Hibiscus rosa-sinensis
+plant	Dahlia
+plant	Glebionis carinata
+plant	Argyranthemum frutescens
+plant	Euryops pectinatus
+plant	Plumeria
+plant	Jasminum
+plant	Gardenia jasminoides
+plant	Clivia miniata
+plant	Kalanchoe blossfeldiana
+plant	Cyclamen
+plant	Primula
+plant	Ranunculus asiaticus
+plant	Anemone
+plant	Delphinium
+plant	Lupinus
+plant	Digitalis purpurea
+animal	giant panda
+animal	red panda
+animal	Japanese macaque
+animal	sika deer
+animal	koi
+animal	goldfish
+animal	capybara
+animal	alpaca
+animal	meerkat
+animal	otter
+animal	raccoon dog
+animal	red-eared slider
+animal	clownfish
+animal	jellyfish
+bird	oriental turtle dove
+bird	black-headed gull
+bird	Eurasian tree sparrow
+bird	warbling white-eye
+bird	brown-eared bulbul
+bird	large-billed crow
+bird	little egret
+bird	great egret
+bird	grey heron
+bird	mandarin duck
+bird	common kingfisher
+bird	black-tailed gull
+bird	white wagtail
+bird	Japanese tit
+bird	azure-winged magpie
+bird	Oriental magpie
+food	mapo tofu
+food	kung pao chicken
+food	tomato and egg stir-fry
+food	jiaozi
+food	xiaolongbao
+food	baozi
+food	mantou
+food	fried rice
+food	hot pot
+food	zongzi
+food	jianbing
+food	congee
+food	wonton
+food	Peking duck
+food	sweet and sour pork
+food	red braised pork belly
+food	char siu
+food	chow mein
+food	dan dan noodles
+food	tangyuan
+food	mooncake
+food	spring roll
+food	shumai
+food	youtiao
+food	hand-pulled noodles
+food	stinky tofu
+food	malatang
+food	braised pork rice
+food	sushi
+food	sashimi
+food	tempura
+food	tonkatsu
+food	karaage
+food	okonomiyaki
+food	takoyaki
+food	yakitori
+food	onigiri
+food	udon
+food	soba
+food	miso soup
+food	gyūdon
+food	katsudon
+food	oyakodon
+food	Japanese curry
+food	nikujaga
+food	oden
+food	sukiyaki
+food	shabu-shabu
+food	tamagoyaki
+food	nattō
+food	mochi
+food	dango
+food	dorayaki
+food	taiyaki
+food	melonpan
+food	omurice
+food	hambāgu
+food	gyoza
+food	ramen
+food	yakisoba
+food	unadon
+food	kaiseki
+food	bento
+food	osechi
+food	chawanmushi
+food	strawberry shortcake
+food	crêpe
+food	pancake
+food	waffle
+food	parfait
+food	pudding
+food	cheesecake
+food	tiramisu
+food	macaron
+food	croissant
+food	bubble tea
+food	latte
+food	matcha
+food	bibimbap
+food	tteokbokki
+food	pho
+food	pad thai

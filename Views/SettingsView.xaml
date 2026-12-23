@@ -1,0 +1,486 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="SmartPhoto.Views.SettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:SmartPhoto.Localization"
+    xmlns:vm="using:SmartPhoto.ViewModels">
+
+    <Grid Padding="28,24,28,0" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Text="{l:T Text='设置'}" FontSize="28" FontWeight="Bold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+
+        <!-- 页签：放不下时（德语、俄语这些长的语言）后面的自动收进「更多」菜单 -->
+        <NavigationView x:Name="Tabs" Grid.Row="1" Margin="-12,0,0,0" PaneDisplayMode="Top" IsBackButtonVisible="Collapsed"
+                        IsSettingsVisible="False" IsPaneToggleButtonVisible="False" SelectionFollowsFocus="Disabled"
+                        SelectionChanged="Tabs_SelectionChanged">
+            <NavigationView.Resources>
+                <!-- 默认左右各 12，中文 12 个页签在 1280 宽窗口里放不下；收紧一点 -->
+                <Thickness x:Key="TopNavigationViewItemContentOnlyContentPresenterMargin">7,0</Thickness>
+            </NavigationView.Resources>
+            <NavigationView.MenuItems>
+                <NavigationViewItem x:Name="FoldersTab" Content="{l:T Text='照片文件夹'}" />
+                <NavigationViewItem x:Name="AppearanceTab" Content="{l:T Text='外观'}" />
+                <NavigationViewItem x:Name="DefaultAppTab" Content="{l:T Text='默认应用'}" />
+                <NavigationViewItem x:Name="ImportTab" Content="{l:T Text='从手机导入'}" />
+                <NavigationViewItem x:Name="LocalSendTab" Content="{l:T Text='无线接收'}" />
+                <NavigationViewItem x:Name="OcrTab" Content="{l:T Text='文字识别'}" />
+                <NavigationViewItem x:Name="PeopleTab" Content="{l:T Text='人物与宠物'}" />
+                <NavigationViewItem x:Name="SearchTab" Content="{l:T Text='搜索'}" />
+                <NavigationViewItem x:Name="MapTab" Content="{l:T Text='地图'}" />
+                <NavigationViewItem x:Name="DiagnosticsTab" Content="{l:T Text='诊断'}" />
+                <NavigationViewItem x:Name="IndexTab" Content="{l:T Text='索引列表'}" />
+                <NavigationViewItem x:Name="AboutTab" Content="{l:T Text='关于'}" />
+            </NavigationView.MenuItems>
+        </NavigationView>
+
+        <!-- 照片文件夹：添加 / 移除 / 重新扫描 -->
+        <Grid x:Name="FoldersPanel" Grid.Row="2" RowSpacing="12" Padding="0,0,0,24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Click="AddFolder_Click" Style="{StaticResource AccentButtonStyle}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE8F4;" FontSize="14" />
+                        <TextBlock Text="{l:T Text='添加文件夹'}" />
+                    </StackPanel>
+                </Button>
+                <Button Content="{l:T Text='重新扫描'}" Click="Rescan_Click" IsEnabled="{x:Bind Vm.IsNotScanning, Mode=OneWay}" />
+                <Button Content="{l:T Text='取消扫描'}" Click="CancelScan_Click" Visibility="{x:Bind Vm.IsScanning, Mode=OneWay}" />
+            </StackPanel>
+            <TextBlock Grid.Row="1" Text="{x:Bind Vm.StatusLine, Mode=OneWay}" FontSize="13"
+                       Foreground="{ThemeResource AppTextSecondaryBrush}" />
+            <ListView Grid.Row="2" ItemsSource="{x:Bind Vm.Folders}" SelectionMode="None" Margin="-12,0,0,0">
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:FolderItem">
+                        <Grid Padding="0,8" ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon Glyph="&#xE8B7;" FontSize="20" VerticalAlignment="Center" Margin="0,0,6,0"
+                                      Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock Text="{x:Bind Path}" TextTrimming="CharacterEllipsis" FontSize="12"
+                                           Foreground="{ThemeResource AppTextSecondaryBrush}"
+                                           ToolTipService.ToolTip="{x:Bind Path}" />
+                                <TextBlock Text="{x:Bind LastScanText}" FontSize="12"
+                                           Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                            </StackPanel>
+                            <Button Grid.Column="2" Click="RemoveFolder_Click" VerticalAlignment="Center"
+                                    ToolTipService.ToolTip="{l:T Text='移除（不会删除磁盘上的文件）'}">
+                                <FontIcon Glyph="&#xE711;" FontSize="12" />
+                            </Button>
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+            <!-- 照片旁边的 sidecar（式样书 docs/design/sidecar.md 第 4 节） -->
+            <StackPanel Grid.Row="3" Spacing="2" MaxWidth="640" HorizontalAlignment="Left">
+                <ToggleSwitch x:Name="SidecarSwitch" Header="{l:T Text='在照片旁边保存编辑信息'}" Toggled="SidecarSwitch_Toggled" />
+                <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                           Text="{l:T Text='编辑、收藏以及修改过的日期和位置将保存在照片旁的 .smartphoto.json 文件中，更换电脑或重新安装后可恢复。原图不会被修改；仅修改过的照片才有此文件。'}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- 诊断：扫描 / 缩略图统计、缓存、数据库路径、崩溃日志 -->
+        <!-- 外观：颜色模式。大图浏览和编辑器始终是深色 -->
+        <StackPanel x:Name="AppearancePanel" Grid.Row="2" Visibility="Collapsed" Spacing="6" Padding="0,0,0,24">
+            <TextBlock Text="{l:T Text='颜色模式'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+            <RadioButtons x:Name="ColorModeButtons" SelectionChanged="ColorMode_SelectionChanged">
+                <RadioButton Content="{l:T Text='跟随系统'}" />
+                <RadioButton Content="{l:T Text='浅色'}" />
+                <RadioButton Content="{l:T Text='深色'}" />
+            </RadioButtons>
+            <TextBlock TextWrapping="Wrap" FontSize="13" MaxWidth="640" HorizontalAlignment="Left" Margin="0,4,0,0"
+                       Foreground="{ThemeResource AppTextSecondaryBrush}"
+                       Text="{l:T Text='「跟随系统」使用 Windows 设置 › 个性化 › 颜色 中的应用模式。查看大图和编辑照片时始终使用深色背景。'}" />
+
+            <!-- 界面语言（docs/design/i18n-setup-wizard.md 第 2 节）：重启后生效 -->
+            <TextBlock Text="{l:T Text='界面语言'}" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,20,0,0" />
+            <ComboBox x:Name="LanguageBox" MinWidth="220" SelectionChanged="Language_SelectionChanged" />
+            <StackPanel x:Name="LanguageRestartPanel" Orientation="Horizontal" Spacing="12" Visibility="Collapsed" Margin="0,4,0,0">
+                <TextBlock VerticalAlignment="Center" FontSize="13" Text="{l:T Text='重新启动 SmartPhoto 后生效。'}" />
+                <Button Content="{l:T Text='立即重新启动'}" Click="RestartNow_Click" Style="{StaticResource AccentButtonStyle}" />
+            </StackPanel>
+            <TextBlock x:Name="LanguageAiNote" TextWrapping="Wrap" FontSize="13" MaxWidth="640" HorizontalAlignment="Left"
+                       Foreground="{ThemeResource AppTextSecondaryBrush}"
+                       Text="{l:T Text='简体中文以外的文字由 AI 翻译，可能存在不自然之处，欢迎指正。'}" />
+        </StackPanel>
+
+        <!-- 默认应用：Windows 不让应用自己设默认，只能把用户带到系统设置里 -->
+        <StackPanel x:Name="DefaultAppPanel" Grid.Row="2" Visibility="Collapsed" Spacing="6" Padding="0,0,0,24">
+            <TextBlock Text="{l:T Text='默认看图应用'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+            <TextBlock TextWrapping="Wrap" FontSize="13" MaxWidth="640" HorizontalAlignment="Left"
+                       Foreground="{ThemeResource AppTextSecondaryBrush}"
+                       Text="{l:T Text='将 SmartPhoto 设为图片的默认应用后，双击照片将直接用它打开，可用左右方向键浏览同一文件夹中的其他照片。Windows 仅允许在系统设置中更改默认应用：请点击下方按钮，在打开的页面中将 .jpg、.png、.heic 等类型改为 SmartPhoto。'}" />
+            <Button Click="SetDefaultApp_Click" Style="{StaticResource AccentButtonStyle}" Margin="0,8,0,0">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon Glyph="&#xE8A7;" FontSize="14" />
+                    <TextBlock Text="{l:T Text='设为默认看图应用'}" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+
+        <!-- 从手机导入：目标文件夹（导入页上也能改） -->
+        <!-- LocalSend 无线接收（docs/design/localsend.md） -->
+        <StackPanel x:Name="LocalSendPanel" Grid.Row="2" Visibility="Collapsed" Spacing="8" Padding="0,0,0,24" MaxWidth="640" HorizontalAlignment="Left">
+            <ToggleSwitch x:Name="LocalSendSwitch" Header="{l:T Text='通过 LocalSend 接收'}" Toggled="LocalSendSwitch_Toggled" />
+            <TextBlock x:Name="LocalSendStatusText" FontSize="13" TextWrapping="Wrap" />
+            <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                       Text="{l:T Text='在手机上安装免费的 LocalSend（App Store / Google Play），并与此电脑连接同一 Wi-Fi。在 LocalSend 中选择照片并发送到此电脑；照片将存放到「从手机导入」的文件夹（按年\\月），并立即显示在时间线上。仅接收照片和视频。'}" />
+            <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                       Text="{l:T Text='实况照片：LocalSend 仅发送照片本身，不发送视频部分。如需保留实况，请使用「从手机导入」（USB）。'}" />
+            <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                       Text="{l:T Text='首次开启时，Windows 防火墙会询问是否允许 SmartPhoto 在网络上通信：选择「专用网络」即可。'}" />
+            <TextBlock Text="{l:T Text='自动接收的设备'}" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,12,0,0" />
+            <TextBlock x:Name="LocalSendNoTrustedText" FontSize="13" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                       Text="{l:T Text='暂无。接收时勾选「以后自动接收此设备」，该设备将显示在此处。'}" />
+            <StackPanel x:Name="LocalSendTrustedList" Spacing="4" />
+        </StackPanel>
+
+        <StackPanel x:Name="ImportPanel" Grid.Row="2" Visibility="Collapsed" Spacing="6" Padding="0,0,0,24">
+            <TextBlock Text="{l:T Text='导入到'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+            <TextBlock x:Name="ImportRootText" FontSize="13" IsTextSelectionEnabled="True" TextWrapping="Wrap"
+                       Foreground="{ThemeResource AppTextSecondaryBrush}" />
+            <TextBlock FontSize="13" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left"
+                       Foreground="{ThemeResource AppTextSecondaryBrush}"
+                       Text="{l:T Text='照片按「年\\月」存放到此文件夹，导入后自动添加到图库。'}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                <Button Content="{l:T Text='更改…'}" Click="ChangeImportRoot_Click" />
+                <Button Content="{l:T Text='恢复默认'}" Click="ResetImportRoot_Click" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- 地图：在线街道地图 / 只用简易地图（式样书 docs/design/map.md 第 9 节第 1 条） -->
+        <StackPanel x:Name="MapPanel" Grid.Row="2" Visibility="Collapsed" Spacing="8" Padding="0,0,0,24" MaxWidth="640"
+                    HorizontalAlignment="Left">
+            <TextBlock Text="{l:T Text='底图'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+            <RadioButtons x:Name="MapModeButtons" SelectionChanged="MapMode_SelectionChanged">
+                <RadioButton Content="{l:T Text='在线地图（街道、车站，从 OpenFreeMap 加载）'}" />
+                <RadioButton Content="{l:T Text='仅使用简易地图（国家、海岸线和省界，无需联网）'}" />
+            </RadioButtons>
+            <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                       Text="{l:T Text='在线地图仅发送您正在查看的地图区域，不发送照片，也不发送照片的位置。未联网时将自动显示简易地图，联网后自动切换回来。'}" />
+            <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}" Margin="0,8,0,0">
+                <Run Text="{l:T Text='地图数据 © '}" /><Hyperlink NavigateUri="https://www.openstreetmap.org/copyright">OpenStreetMap</Hyperlink><Run Text="{l:T Text=' 贡献者，图块由 '}" /><Hyperlink NavigateUri="https://openfreemap.org/">OpenFreeMap</Hyperlink><Run Text="{l:T Text=' 提供；简易地图来自 '}" /><Hyperlink NavigateUri="https://www.naturalearthdata.com/">Natural Earth</Hyperlink><Run Text="{l:T Text='（公有领域）和 '}" /><Hyperlink NavigateUri="https://www.geonames.org/">GeoNames</Hyperlink><Run Text="{l:T Text='（CC BY 4.0），地名字体 Noto Sans（SIL OFL）；地图组件 MapLibre GL JS（BSD 许可）。'}" />
+            </TextBlock>
+        </StackPanel>
+
+        <!-- 文字识别：识别语言、进度、重新识别（式样书 docs/design/ocr.md） -->
+        <StackPanel x:Name="OcrPanel" Grid.Row="2" Visibility="Collapsed" Spacing="8" Padding="0,0,0,24">
+            <TextBlock Text="{l:T Text='识别语言'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+            <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                       Text="{l:T Text='使用 Windows 自带的离线文字识别功能识别照片中的文字，用于搜索和复制；照片和文字均不会上传。每种语言各识别一遍，选择越多速度越慢。'}" />
+            <StackPanel x:Name="OcrLanguageList" Spacing="2" />
+            <StackPanel x:Name="OcrNoLanguages" Visibility="Collapsed" Spacing="8">
+                <TextBlock FontSize="13" TextWrapping="Wrap" Text="{l:T Text='系统未安装文字识别语言。请在 Windows「语言和区域」中为需要识别的语言安装「光学字符识别」，然后重新启动 SmartPhoto。'}" />
+                <Button Content="{l:T Text='打开语言设置'}" Click="OpenLanguageSettings_Click" />
+            </StackPanel>
+            <TextBlock Text="{l:T Text='进度'}" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,12,0,0" />
+            <TextBlock Text="{x:Bind Vm.OcrStatus, Mode=OneWay}" TextWrapping="Wrap" FontSize="13"
+                       Foreground="{ThemeResource AppTextSecondaryBrush}" IsTextSelectionEnabled="True" />
+            <Button Content="{l:T Text='重新识别全部'}" Click="ResetOcr_Click" Margin="0,4,0,0"
+                    ToolTipService.ToolTip="{l:T Text='清除所有识别结果并重新识别（失败的项目也会重试）'}" />
+        </StackPanel>
+
+        <!-- 人物与宠物：开关、进度（式样书 docs/design/people-pets.md 第 7 节） -->
+        <StackPanel x:Name="PeoplePanel" Grid.Row="2" Visibility="Collapsed" Spacing="8" Padding="0,0,0,24" MaxWidth="640"
+                    HorizontalAlignment="Left">
+            <ToggleSwitch x:Name="PeopleSwitch" Header="{l:T Text='识别人物和宠物'}" OnContent="{l:T Text='开'}" OffContent="{l:T Text='关'}" Toggled="PeopleSwitch_Toggled" />
+            <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                       Text="{l:T Text='SmartPhoto 在本机找出照片中的人脸和猫狗，将同一个人、同一只宠物的照片归为一组。全部在本机完成，照片和人脸数据均不会离开此电脑。'}" />
+            <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                       Text="{l:T Text='人脸数据仅保存在 SmartPhoto 自身的数据库中，不写入照片文件，导出、分享时也不包含。私密相册中的照片不进行识别；照片移入私密相册时，其人脸数据将一并删除。关闭此功能时将删除所有人脸、宠物数据及已设置的名字。'}" />
+            <TextBlock Text="{l:T Text='进度'}" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,12,0,0" />
+            <TextBlock Text="{x:Bind Vm.FaceStatus, Mode=OneWay}" TextWrapping="Wrap" FontSize="13"
+                       Foreground="{ThemeResource AppTextSecondaryBrush}" IsTextSelectionEnabled="True" />
+        </StackPanel>
+
+        <!-- 搜索：按照片内容搜索的开关、模型包、进度（式样书 docs/design/scene-search.md 第 7 节、第 13 节「下载来源」） -->
+        <ScrollViewer x:Name="SearchPanel" Grid.Row="2" Visibility="Collapsed" Margin="0,0,-28,0" Padding="0,0,28,0">
+            <StackPanel Spacing="8" Padding="0,0,0,24" MaxWidth="640" HorizontalAlignment="Left">
+                <ToggleSwitch x:Name="SceneSwitch" Header="{l:T Text='按照片内容搜索'}" OnContent="{l:T Text='开'}" OffContent="{l:T Text='关'}" Toggled="SceneSwitch_Toggled" />
+                <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                           Text="{l:T Text='在搜索框中输入「猫」「海边」「生日蛋糕」「ラーメン」「beach」等词语，即可按照片中拍摄的内容查找。支持中文、日文和英文，并与地名、文件夹名称、照片中的文字一起搜索。'}" />
+                <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                           Text="{l:T Text='SmartPhoto 在本机对每张照片分析一次，结果仅保存在自身的数据库中，不写入照片文件，也不会上传。私密相册中的照片不进行分析。关闭此功能时将删除所有分析结果。'}" />
+
+                <TextBlock Text="{l:T Text='模型包'}" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,12,0,0" />
+                <TextBlock Text="{x:Bind Vm.SceneModelText, Mode=OneWay}" TextWrapping="Wrap" FontSize="13"
+                           Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                <ProgressBar x:Name="SceneModelProgressBar" Maximum="100" Value="{x:Bind Vm.SceneModelProgress, Mode=OneWay}"
+                             Visibility="Collapsed" MaxWidth="400" HorizontalAlignment="Left" Width="400" />
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                    <Button x:Name="SceneDownloadButton" Style="{StaticResource AccentButtonStyle}" Click="SceneDownload_Click" />
+                    <Button x:Name="SceneImportButton" Content="{l:T Text='从文件导入…'}" Click="SceneImport_Click"
+                            ToolTipService.ToolTip="{l:T Text='无法下载时：请在 Hugging Face 的模型包页面手动下载以下文件，放入同一文件夹，然后从此处导入。'}" />
+                    <Button x:Name="SceneCancelButton" Content="{l:T Text='取消'}" Click="SceneCancel_Click" Visibility="Collapsed" />
+                    <Button x:Name="SceneDeleteButton" Content="{l:T Text='删除模型包'}" Click="SceneDelete_Click" Visibility="Collapsed" />
+                </StackPanel>
+                <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}" Margin="0,4,0,0">
+                    <Run Text="{l:T Text='模型：OpenCLIP XLM-R base ViT-B/32（MIT 许可），'}" /><Hyperlink x:Name="SceneModelLink"><Run Text="{l:T Text='模型包页面'}" /></Hyperlink><Run Text="{l:T Text='。'}" />
+                </TextBlock>
+
+                <TextBlock Text="{l:T Text='进度'}" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,12,0,0" />
+                <TextBlock Text="{x:Bind Vm.SceneStatus, Mode=OneWay}" TextWrapping="Wrap" FontSize="13"
+                           Foreground="{ThemeResource AppTextSecondaryBrush}" IsTextSelectionEnabled="True" />
+
+                <!-- 视觉查询（docs/design/visual-lookup.md 第 8 节）：跟着按内容搜索开关 -->
+                <TextBlock Text="{l:T Text='视觉查询'}" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,24,0,0" />
+                <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                           Text="{l:T Text='在大图中点击「查询」(L)，可识别照片中的植物、动物品种、地标和美食。置信度高的结果会记为搜索标签，搜索「柴犬」「紫阳花」「清水寺」即可找到。识别全部在本机完成，随按内容搜索一同开启或关闭。'}" />
+                <CheckBox x:Name="LookupWikiCheck" Content="{l:T Text='在查询面板中显示「在维基百科中查看」'}" Click="LookupWikiCheck_Click"
+                          ToolTipService.ToolTip="{l:T Text='点击后才会用浏览器打开该名称的维基百科页面，仅发送名称。'}" />
+
+                <!-- 修补模型（docs/design/retouch.md 第 1 节第 7 条）：和场景模型放在一起 -->
+                <TextBlock Text="{l:T Text='修补模型（用于编辑器「修补」页）'}" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,24,0,0" />
+                <TextBlock Text="{x:Bind Vm.RetouchModelText, Mode=OneWay}" TextWrapping="Wrap" FontSize="13"
+                           Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                <ProgressBar x:Name="RetouchModelProgressBar" Maximum="100" Value="{x:Bind Vm.RetouchModelProgress, Mode=OneWay}"
+                             Visibility="Collapsed" MaxWidth="400" HorizontalAlignment="Left" Width="400" />
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                    <Button x:Name="RetouchDownloadButton" Style="{StaticResource AccentButtonStyle}" Click="RetouchDownload_Click" />
+                    <Button x:Name="RetouchImportButton" Content="{l:T Text='从文件导入…'}" Click="RetouchImport_Click"
+                            ToolTipService.ToolTip="{l:T Text='无法下载时：请在 Hugging Face 的模型页面手动下载以下两个文件，放入同一文件夹，然后从此处导入。'}" />
+                    <Button x:Name="RetouchCancelButton" Content="{l:T Text='取消'}" Click="RetouchCancel_Click" Visibility="Collapsed" />
+                    <Button x:Name="RetouchDeleteButton" Content="{l:T Text='删除修补模型'}" Click="RetouchDelete_Click" Visibility="Collapsed" />
+                </StackPanel>
+                <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}" Margin="0,4,0,0">
+                    <Run Text="{l:T Text='模型：LaMa（Apache-2.0 许可），'}" /><Hyperlink x:Name="RetouchModelLink"><Run Text="{l:T Text='模型页面'}" /></Hyperlink><Run Text="{l:T Text='。'}" />
+                </TextBlock>
+
+                <!-- 抠图模型（docs/design/subject-cutout.md 第 10 节第 2 条）：和修补模型一样 -->
+                <TextBlock Text="{l:T Text='主体提取模型（用于大图「主体」和修补页「点选」）'}" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,24,0,0" />
+                <TextBlock Text="{x:Bind Vm.CutoutModelText, Mode=OneWay}" TextWrapping="Wrap" FontSize="13"
+                           Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                <ProgressBar x:Name="CutoutModelProgressBar" Maximum="100" Value="{x:Bind Vm.CutoutModelProgress, Mode=OneWay}"
+                             Visibility="Collapsed" MaxWidth="400" HorizontalAlignment="Left" Width="400" />
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                    <Button x:Name="CutoutDownloadButton" Style="{StaticResource AccentButtonStyle}" Click="CutoutDownload_Click" />
+                    <Button x:Name="CutoutImportButton" Content="{l:T Text='从文件导入…'}" Click="CutoutImport_Click"
+                            ToolTipService.ToolTip="{l:T Text='无法下载时：请在 Hugging Face 的模型页面手动下载以下两个文件，放入同一文件夹，然后从此处导入。'}" />
+                    <Button x:Name="CutoutCancelButton" Content="{l:T Text='取消'}" Click="CutoutCancel_Click" Visibility="Collapsed" />
+                    <Button x:Name="CutoutDeleteButton" Content="{l:T Text='删除主体提取模型'}" Click="CutoutDelete_Click" Visibility="Collapsed" />
+                </StackPanel>
+                <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}" Margin="0,4,0,0">
+                    <Run Text="{l:T Text='模型：BiRefNet-lite（MIT 许可），'}" /><Hyperlink x:Name="CutoutModelLink"><Run Text="{l:T Text='模型页面'}" /></Hyperlink><Run Text="{l:T Text='；物体检测使用人物识别自带的 YOLOX。'}" />
+                </TextBlock>
+
+                <!-- 上色模型（docs/design/colorize.md 第 4 节）：和修补模型一样 -->
+                <TextBlock Text="{l:T Text='上色模型（用于编辑器「调整」页「自动上色」）'}" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,24,0,0" />
+                <TextBlock Text="{x:Bind Vm.ColorizeModelText, Mode=OneWay}" TextWrapping="Wrap" FontSize="13"
+                           Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                <ProgressBar x:Name="ColorizeModelProgressBar" Maximum="100" Value="{x:Bind Vm.ColorizeModelProgress, Mode=OneWay}"
+                             Visibility="Collapsed" MaxWidth="400" HorizontalAlignment="Left" Width="400" />
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                    <Button x:Name="ColorizeDownloadButton" Style="{StaticResource AccentButtonStyle}" Click="ColorizeDownload_Click" />
+                    <Button x:Name="ColorizeImportButton" Content="{l:T Text='从文件导入…'}" Click="ColorizeImport_Click"
+                            ToolTipService.ToolTip="{l:T Text='无法下载时：请在 Hugging Face 的模型页面手动下载以下两个文件，放入同一文件夹，然后从此处导入。'}" />
+                    <Button x:Name="ColorizeCancelButton" Content="{l:T Text='取消'}" Click="ColorizeCancel_Click" Visibility="Collapsed" />
+                    <Button x:Name="ColorizeDeleteButton" Content="{l:T Text='删除上色模型'}" Click="ColorizeDelete_Click" Visibility="Collapsed" />
+                </StackPanel>
+                <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}" Margin="0,4,0,0">
+                    <Run Text="{l:T Text='模型：DDColor-L（Apache-2.0 许可），'}" /><Hyperlink x:Name="ColorizeModelLink"><Run Text="{l:T Text='模型页面'}" /></Hyperlink><Run Text="{l:T Text='。'}" />
+                </TextBlock>
+            </StackPanel>
+        </ScrollViewer>
+
+        <ScrollViewer x:Name="DiagnosticsPanel" Grid.Row="2" Visibility="Collapsed" Margin="0,0,-28,0" Padding="0,0,28,0">
+            <StackPanel Spacing="20" Padding="0,0,0,24">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{l:T Text='扫描'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock Text="{x:Bind Vm.ScanStatus, Mode=OneWay}" TextWrapping="Wrap" FontSize="13"
+                               Foreground="{ThemeResource AppTextSecondaryBrush}" IsTextSelectionEnabled="True" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{l:T Text='缩略图'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock Text="{x:Bind Vm.ThumbnailStatus, Mode=OneWay}" TextWrapping="Wrap" FontSize="13"
+                               Foreground="{ThemeResource AppTextSecondaryBrush}" IsTextSelectionEnabled="True" />
+                    <Button Content="{l:T Text='清除缩略图缓存'}" Click="ClearThumbs_Click" Margin="0,4,0,0"
+                            ToolTipService.ToolTip="{l:T Text='删除全部缩略图并重新生成，用于测试生成速度'}" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{l:T Text='回忆'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock Text="{x:Bind Vm.MemoryStatus, Mode=OneWay}" TextWrapping="Wrap" FontSize="13"
+                               Foreground="{ThemeResource AppTextSecondaryBrush}" IsTextSelectionEnabled="True" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{l:T Text='重复项'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock Text="{x:Bind Vm.DuplicateStatus, Mode=OneWay}" TextWrapping="Wrap" FontSize="13"
+                               Foreground="{ThemeResource AppTextSecondaryBrush}" IsTextSelectionEnabled="True" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                        <Button Content="{l:T Text='重新分析重复项'}" Click="ReanalyzeDuplicates_Click"
+                                ToolTipService.ToolTip="{l:T Text='清除 pHash、快速指纹和清晰度并重新计算（保留「不是重复」记录）'}" />
+                        <Button Content="{l:T Text='清除「不是重复」记录'}" Click="ClearIgnoredDuplicates_Click"
+                                ToolTipService.ToolTip="{l:T Text='标记为「不是重复」的照片将重新出现在重复项中'}" />
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{l:T Text='按内容搜索'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock Text="{x:Bind Vm.SceneStatus, Mode=OneWay}" TextWrapping="Wrap" FontSize="13"
+                               Foreground="{ThemeResource AppTextSecondaryBrush}" IsTextSelectionEnabled="True" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{l:T Text='编辑信息文件（sidecar）'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock x:Name="SidecarStatusText" FontSize="13" TextWrapping="Wrap" IsTextSelectionEnabled="True"
+                               Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{l:T Text='导入记录'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock x:Name="ImportHistoryText" FontSize="13" TextWrapping="Wrap"
+                               Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                    <Button Content="{l:T Text='清除导入记录'}" Click="ClearImportHistory_Click" Margin="0,4,0,0"
+                            ToolTipService.ToolTip="{l:T Text='清除后，手机上的照片将全部重新视为新照片（图库中已有的同名、同大小文件仍可识别）'}" />
+                </StackPanel>
+                <!-- 贺卡宛名面的地址簿（docs/design/card-address.md 第 8 节）：别人的个人信息，只存在本机，可以整个删掉 -->
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{l:T Text='贺卡地址簿'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock x:Name="AddressBookText" FontSize="13" TextWrapping="Wrap"
+                               Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                    <Button x:Name="DeleteAddressBookButton" Content="{l:T Text='删除地址簿'}" Click="DeleteAddressBook_Click" Margin="0,4,0,0"
+                            ToolTipService.ToolTip="{l:T Text='删除所有收件人、寄件人和打印位置设置（addresses.json）'}" />
+                </StackPanel>
+                <!-- 界面语言：这次运行里用到、但表里没有翻译的句子（docs/design/i18n-setup-wizard.md 第 7 节） -->
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{l:T Text='界面语言'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock x:Name="LanguageStatusText" FontSize="13" TextWrapping="Wrap" IsTextSelectionEnabled="True"
+                               Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                    <TextBlock x:Name="MissingTranslationsText" FontSize="12" TextWrapping="Wrap" IsTextSelectionEnabled="True"
+                               MaxWidth="720" HorizontalAlignment="Left" Visibility="Collapsed"
+                               Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                    <Button x:Name="CopyMissingButton" Content="{l:T Text='复制未翻译的句子'}" Click="CopyMissing_Click"
+                            Visibility="Collapsed" Margin="0,4,0,0" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{l:T Text='数据'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock FontSize="13" IsTextSelectionEnabled="True" TextWrapping="Wrap"
+                               Foreground="{ThemeResource AppTextSecondaryBrush}">
+                        <Run Text="{l:T Text='索引库：'}" /><Run Text="{x:Bind Vm.DatabasePath}" />
+                    </TextBlock>
+                    <!-- GeoNames 数据的许可证（CC BY 4.0）要求署名 -->
+                    <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}">
+                        <Run Text="{l:T Text='地名数据来自 '}" /><Hyperlink NavigateUri="https://www.geonames.org/">GeoNames</Hyperlink><Run Text="{l:T Text='，按 '}" /><Hyperlink NavigateUri="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Hyperlink><Run Text="{l:T Text=' 许可使用；离线查询，照片位置不会上传。'}" />
+                    </TextBlock>
+                    <!-- 国土数値情報（CC BY 4.0，要写出处并说明加工过）、geoBoundaries（PDDL）：docs/design/place-boundaries.md 第 9 节 -->
+                    <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}">
+                        <Run Text="{l:T Text='行政区边界：日本「出典：'}" /><Hyperlink NavigateUri="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2026.html"><Run Text="{l:T Text='国土交通省国土数値情報ダウンロードサイト'}" /></Hyperlink><Run Text="{l:T Text='（行政区域）を加工して作成」（简化至约 50 m、政令指定都市的区合并为市，'}" /><Hyperlink NavigateUri="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Hyperlink><Run Text="{l:T Text='）；中国数据来自 '}" /><Hyperlink NavigateUri="https://www.geoboundaries.org/">geoBoundaries</Hyperlink><Run Text="{l:T Text='（Runfola et al.，ODC PDDL）。'}" />
+                    </TextBlock>
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                        <Button Content="{l:T Text='打开 crash.log'}" Click="OpenCrashLog_Click" />
+                        <Button Content="{l:T Text='打开 import.log'}" Click="OpenImportLog_Click" />
+                        <Button Content="{l:T Text='打开数据文件夹'}" Click="OpenDataFolder_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- 关于：版本、致谢（CC BY 的曲子和数据要求署名，docs/design/memories.md 第 5 节） -->
+        <ScrollViewer x:Name="AboutPanel" Grid.Row="2" Visibility="Collapsed" Padding="0,0,0,24">
+            <StackPanel Spacing="16" MaxWidth="720" HorizontalAlignment="Left">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="SmartPhoto" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock x:Name="VersionText" FontSize="13" Foreground="{ThemeResource AppTextSecondaryBrush}" IsTextSelectionEnabled="True" />
+                    <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                               Text="{l:T Text='照片的整理、识别和回忆均在本机完成，不会上传。'}" />
+                    <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                               Text="{l:T Text='简体中文以外的文字由 AI 翻译，可能存在不自然之处，欢迎指正。'}" />
+                    <!-- 隐私政策和支持页放在公开的 smartphoto-site 仓库（GitHub Pages），按界面语言打开对应的页面（docs/design/release.md 第 4 节） -->
+                    <TextBlock x:Name="AboutLinks" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0">
+                        <Hyperlink Click="PrivacyPolicy_Click"><Run Text="{l:T Text='隐私政策'}" /></Hyperlink><Run Text="   " /><Hyperlink Click="SupportPage_Click"><Run Text="{l:T Text='支持和问题反馈'}" /></Hyperlink><Run x:Name="CheckUpdateGap" Text="   " /><Hyperlink x:Name="CheckUpdateLink" Click="CheckUpdate_Click"><Run Text="{l:T Text='检查新版本'}" /></Hyperlink>
+                    </TextBlock>
+                </StackPanel>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{l:T Text='致谢 · 回忆的配乐'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}">
+                        <Run Text="{l:T Text='以下乐曲来自 '}" /><Hyperlink NavigateUri="https://incompetech.com/">incompetech.com</Hyperlink><Run Text="{l:T Text='，作者 Kevin MacLeod，按 '}" /><Hyperlink NavigateUri="https://creativecommons.org/licenses/by/4.0/">Creative Commons: By Attribution 4.0</Hyperlink><Run Text="{l:T Text=' 许可使用（已转换为 AAC，内容未经改动）。'}" />
+                    </TextBlock>
+                    <StackPanel x:Name="MusicCreditsList" Spacing="2" Margin="0,4,0,0" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{l:T Text='致谢 · 数据和组件'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}">
+                        <Run Text="{l:T Text='地名数据来自 '}" /><Hyperlink NavigateUri="https://www.geonames.org/">GeoNames</Hyperlink><Run Text="{l:T Text='（'}" /><Hyperlink NavigateUri="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Hyperlink><Run Text="{l:T Text='）。'}" />
+                    </TextBlock>
+                    <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}">
+                        <Run Text="{l:T Text='日本行政区边界：出典：'}" /><Hyperlink NavigateUri="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2026.html"><Run Text="{l:T Text='国土交通省国土数値情報ダウンロードサイト'}" /></Hyperlink><Run Text="{l:T Text='（行政区域，'}" /><Hyperlink NavigateUri="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Hyperlink><Run Text="{l:T Text='），加工して作成；中国区县边界来自 '}" /><Hyperlink NavigateUri="https://www.geoboundaries.org/">geoBoundaries</Hyperlink><Run Text="{l:T Text='（Runfola et al.，ODC PDDL）。'}" />
+                    </TextBlock>
+                    <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}">
+                        <Run Text="{l:T Text='地图数据 © '}" /><Hyperlink NavigateUri="https://www.openstreetmap.org/copyright">OpenStreetMap</Hyperlink><Run Text="{l:T Text=' 贡献者，图块由 '}" /><Hyperlink NavigateUri="https://openfreemap.org/">OpenFreeMap</Hyperlink><Run Text="{l:T Text=' 提供；简易地图来自 '}" /><Hyperlink NavigateUri="https://www.naturalearthdata.com/">Natural Earth</Hyperlink><Run Text="{l:T Text='（公有领域）；地名字体 Noto Sans（SIL OFL）；地图组件 MapLibre GL JS（BSD 许可）。'}" />
+                    </TextBlock>
+                </StackPanel>
+                <!-- AI 模型的署名（MIT、Apache 2.0 要求带上版权声明，全文在第三方许可证里；docs/design/release.md 第 3 节） -->
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{l:T Text='致谢 · AI 模型'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                               Text="{l:T Text='随应用安装（人物与宠物、主体）：YuNet（MIT）、SFace、YOLOX-S、DINOv2（Apache 2.0）。'}" />
+                    <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                               Text="{l:T Text='使用时下载：OpenCLIP XLM-R（MIT，按内容搜索、视觉查询）、LaMa（Apache 2.0，修补）、BiRefNet（MIT，提取主体）、DDColor（Apache 2.0，自动上色）。'}" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{l:T Text='第三方许可证'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                               Text="{l:T Text='SmartPhoto 使用的程序库、模型、数据、音乐和字体的完整清单及许可证全文。'}" />
+                    <Button Content="{l:T Text='查看第三方许可证'}" Click="ThirdPartyNotices_Click" Margin="0,4,0,0" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- 索引列表（调试用）：按拍摄时间最新的 500 张 -->
+        <Grid x:Name="IndexPanel" Grid.Row="2" Visibility="Collapsed" RowSpacing="8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid Padding="0,0,12,0" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="110" />
+                    <ColumnDefinition Width="130" />
+                    <ColumnDefinition Width="50" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{l:T Text='文件（最新 500 张）'}" FontSize="12" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                <TextBlock Grid.Column="1" Text="{l:T Text='拍摄时间'}" FontSize="12" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                <TextBlock Grid.Column="2" Text="{l:T Text='时间来源'}" FontSize="12" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                <TextBlock Grid.Column="3" Text="{l:T Text='尺寸'}" FontSize="12" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                <TextBlock Grid.Column="4" Text="{l:T Text='格式'}" FontSize="12" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                <TextBlock Grid.Column="5" Text="{l:T Text='相机'}" FontSize="12" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+            </Grid>
+            <ListView Grid.Row="1" ItemsSource="{x:Bind Vm.LatestPhotos}" SelectionMode="None" Margin="-12,0,0,0">
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PhotoRow">
+                        <Grid ColumnSpacing="12" ToolTipService.ToolTip="{x:Bind FullPath}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2*" />
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="110" />
+                                <ColumnDefinition Width="130" />
+                                <ColumnDefinition Width="50" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Bind FileName}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind TakenText}" />
+                            <TextBlock Grid.Column="2" Text="{x:Bind SourceText}" />
+                            <TextBlock Grid.Column="3" Text="{x:Bind SizeText}" />
+                            <TextBlock Grid.Column="4" Text="{x:Bind Format}" />
+                            <TextBlock Grid.Column="5" Text="{x:Bind Camera}" TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,75 @@
+using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Text;
+
+namespace SmartPhoto.Core.Localization;
+
+/// <summary>第 0 步原型：界面文字查表（docs/design/i18n-setup-wizard.md 第 3.1 节）。中文原文就是钥匙。</summary>
+public static class Loc
+{
+    /// <summary>原型：查表函数；null = 原样显示中文。</summary>
+    public static Func<string, string?>? Lookup;
+
+    public static CultureInfo Culture = CultureInfo.CurrentCulture;
+
+    /// <summary>不带变量的界面文字。</summary>
+    public static string L(string zh) => Lookup?.Invoke(zh) ?? zh;
+
+    /// <summary>带变量的：<c>L($"共 {n} 张")</c> 用「共 {0} 张」查表。</summary>
+    public static string L(LocString s) => s.Finish();
+
+    /// <summary>假语言：每个汉字换成三个带重音的字母（德语、俄语大约这么长），前后加括号，看出漏的和挤的。</summary>
+    public static string Pseudo(string zh)
+    {
+        const string pool = "ÀéîöüÑçÅøÉ";
+        var sb = new StringBuilder("⟦");
+        bool any = false;
+        foreach (var ch in zh)
+        {
+            if (ch is >= '぀' and <= 'ヿ' or >= '一' and <= '鿿')
+            {
+                any = true;
+                sb.Append(pool[ch % 10]).Append(pool[(ch / 10) % 10]).Append(pool[(ch / 100) % 10]);
+            }
+            else sb.Append(ch);
+        }
+        return any ? sb.Append('⟧').ToString() : zh;
+    }
+}
+
+[InterpolatedStringHandler]
+public ref struct LocString
+{
+    private readonly StringBuilder _format;
+    private readonly object?[] _args;
+    private int _n;
+
+    public LocString(int literalLength, int formattedCount)
+    {
+        _format = new StringBuilder(literalLength + formattedCount * 4);
+        _args = new object?[formattedCount];
+    }
+
+    public void AppendLiteral(string s) => _format.Append(s.Replace("{", "{{").Replace("}", "}}"));
+    public void AppendFormatted<T>(T value) => Add(value, null, null);
+    public void AppendFormatted<T>(T value, string? format) => Add(value, null, format);
+    public void AppendFormatted<T>(T value, int alignment) => Add(value, alignment, null);
+    public void AppendFormatted<T>(T value, int alignment, string? format) => Add(value, alignment, format);
+
+    private void Add(object? value, int? alignment, string? format)
+    {
+        _format.Append('{').Append(_n);
+        if (alignment is { } a) _format.Append(',').Append(a);
+        if (format is not null) _format.Append(':').Append(format);
+        _format.Append('}');
+        _args[_n++] = value;
+    }
+
+    internal string Finish()
+    {
+        var key = _format.ToString();
+        var fmt = Loc.L(key);
+        try { return string.Format(Loc.Culture, fmt, _args); }
+        catch (FormatException) { return string.Format(Loc.Culture, key, _args); }
+    }
+}

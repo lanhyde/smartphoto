@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 补位置建议（式样书 docs/design/date-location.md 3.5）：从地图页顶部进来，按天 + 地点一组一组确认 -->
+<UserControl
+    x:Class="SmartPhoto.Views.LocationSuggestPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:SmartPhoto.Localization"
+    xmlns:views="using:SmartPhoto.Views">
+
+    <Grid Padding="28,16,28,0" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <HyperlinkButton Content="{l:T Text='← 地图'}" Click="Back_Click" Padding="0,2" />
+
+        <Grid Grid.Row="1" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="{l:T Text='按时间补充位置'}" FontSize="28" FontWeight="Bold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                <TextBlock x:Name="SubtitleText" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap"
+                           Foreground="{ThemeResource AppTextSecondaryBrush}" />
+            </StackPanel>
+            <Button x:Name="ApplyAllButton" Grid.Column="1" VerticalAlignment="Bottom" Click="ApplyAll_Click"
+                    Style="{StaticResource AccentButtonStyle}" IsEnabled="False"
+                    ToolTipService.ToolTip="{l:T Text='全部应用建议（仅修改图库，原文件不变；补充的位置可撤销）'}" />
+        </Grid>
+
+        <StackPanel Grid.Row="2" Spacing="8">
+            <InfoBar x:Name="ResultBar" Severity="Informational" IsClosable="True" IsOpen="False">
+                <InfoBar.ActionButton>
+                    <Button x:Name="UndoButton" Content="{l:T Text='撤销'}" Click="Undo_Click" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+            <ProgressBar x:Name="LoadingBar" IsIndeterminate="True" Visibility="Collapsed" />
+        </StackPanel>
+
+        <ListView x:Name="GroupList" Grid.Row="3" SelectionMode="None" Margin="-12,0,-28,0" Padding="0,0,16,24">
+            <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="Padding" Value="12,0,12,0" />
+                </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="views:LocationSuggestGroupItem">
+                    <StackPanel Spacing="10" Padding="0,14,0,14" BorderThickness="0,0,0,1"
+                                BorderBrush="{ThemeResource AppDividerBrush}">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{x:Bind Title}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                           Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                                <TextBlock Text="{x:Bind Detail}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                           Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="{l:T Text='跳过'}" Click="Skip_Click"
+                                    ToolTipService.ToolTip="{l:T Text='此组不补充，以后不再提示'}" />
+                            <Button Grid.Column="2" Content="{x:Bind ApplyText}" Click="Apply_Click"
+                                    ToolTipService.ToolTip="{l:T Text='使用参照照片的位置补充（仅修改图库，可撤销）'}" />
+                        </Grid>
+                        <ItemsRepeater ItemsSource="{x:Bind Thumbs}">
+                            <ItemsRepeater.Layout>
+                                <UniformGridLayout MinItemWidth="96" MinItemHeight="96" MinColumnSpacing="8" MinRowSpacing="8" />
+                            </ItemsRepeater.Layout>
+                            <ItemsRepeater.ItemTemplate>
+                                <DataTemplate x:DataType="views:SuggestThumbItem">
+                                    <views:SuggestThumb Item="{x:Bind}" Invoked="Thumb_Invoked" />
+                                </DataTemplate>
+                            </ItemsRepeater.ItemTemplate>
+                        </ItemsRepeater>
+                    </StackPanel>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+
+        <TextBlock x:Name="EmptyText" Grid.Row="3" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"
+                   TextAlignment="Center" TextWrapping="Wrap" MaxWidth="460" FontSize="14"
+                   Foreground="{ThemeResource AppTextSecondaryBrush}"
+                   Text="{l:T Text='没有可按时间补充位置的照片。&#10;无位置的照片需在前后 30 分钟内有一张带位置的照片（通常为手机拍摄），才会显示在此处。'}" />
+    </Grid>
+</UserControl>

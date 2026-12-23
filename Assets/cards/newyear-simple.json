@@ -1,0 +1,34 @@
+// 年賀状 · 简洁（横）：左边两张竖照片；右边大字年份、HAPPY NEW YEAR、剪纸生肖、贺词。
+// 单位毫米，纸 148×100。
+{
+  "id": "newyear-simple",
+  "name": { "ja": "年賀状・シンプル", "zh": "贺年卡 · 简洁" },
+  "category": "newyear",
+  "orientation": "landscape",
+  "background": { "color": "#FFFDF8" },
+  "decorations": [
+    { "kind": "line", "rect": [101, 29, 38, 0], "color": "#C8161D", "strokeMm": 0.5 },
+    { "kind": "zodiac", "rect": [102, 39, 36, 29], "style": "papercut" }
+  ],
+  "photos": [
+    { "id": "left", "rect": [6, 6, 42, 88], "cornerMm": 1 },
+    { "id": "right", "rect": [50, 6, 42, 88], "cornerMm": 1 }
+  ],
+  "texts": [
+    { "id": "year", "label": { "ja": "年", "zh": "年份" }, "rect": [96, 8, 48, 19], "font": "Yu Gothic",
+      "minPt": 28, "maxPt": 46, "bold": true, "align": "center", "color": "#C8161D",
+      "default": { "ja": "{year}", "zh": "{year}" } },
+    { "id": "sub", "label": { "ja": "見出し", "zh": "小标题" }, "rect": [96, 31, 48, 7], "font": "Yu Gothic",
+      "minPt": 7, "maxPt": 10, "align": "center", "color": "#5A5148",
+      "default": { "ja": "HAPPY NEW YEAR", "zh": "HAPPY NEW YEAR" } },
+    { "id": "greeting", "label": { "ja": "賀詞", "zh": "贺词" }, "rect": [95, 70, 50, 8], "font": "Yu Gothic",
+      "minPt": 7, "maxPt": 9.5, "align": "center", "color": "#2A2622",
+      "default": { "ja": "あけましておめでとうございます", "zh": "新年快乐" } },
+    { "id": "message", "label": { "ja": "本文", "zh": "正文" }, "rect": [95, 78, 50, 8], "font": "Yu Gothic",
+      "minPt": 6, "maxPt": 8.5, "align": "center", "color": "#5A5148",
+      "default": { "ja": "本年もよろしくお願いいたします", "zh": "新的一年 万事如意" } },
+    { "id": "signature", "label": { "ja": "差出人", "zh": "署名" }, "rect": [95, 87, 50, 7], "font": "Yu Gothic",
+      "minPt": 6, "maxPt": 8.5, "align": "center", "color": "#5A5148",
+      "default": { "ja": "", "zh": "" } }
+  ]
+}

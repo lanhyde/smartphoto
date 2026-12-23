@@ -1,0 +1,231 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Application
+    x:Class="SmartPhoto.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:SmartPhoto">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!--
+              主界面配色（docs/design/main-layout.md §4）。Dark / Light 两套，用 ThemeResource 引用；
+              跟随系统 / 浅色 / 深色由设置 › 外观 决定（MainWindow.ApplyTheme 设在 WindowRoot 上）。
+              标题栏和侧边栏在 Windows 11 上换成 Mica（代码里清掉背景），AppChromeBackgroundBrush 是没有 Mica 时的底色。
+            -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="AppWindowBackgroundBrush" Color="#141416" />
+                    <SolidColorBrush x:Key="AppChromeBackgroundBrush" Color="#1A1B1E" />
+                    <SolidColorBrush x:Key="AppDividerBrush" Color="#232428" />
+                    <SolidColorBrush x:Key="AppInputBackgroundBrush" Color="#232428" />
+                    <SolidColorBrush x:Key="AppInputBorderBrush" Color="#2E2F34" />
+                    <SolidColorBrush x:Key="AppTextPrimaryBrush" Color="#F2F2F4" />
+                    <SolidColorBrush x:Key="AppTextSecondaryBrush" Color="#A3A4AB" />
+                    <SolidColorBrush x:Key="AppNavTextBrush" Color="#D4D5DA" />
+                    <SolidColorBrush x:Key="AppNavHoverBrush" Color="#26272B" />
+                    <SolidColorBrush x:Key="AppNavSelectedBackgroundBrush" Color="#2A3350" />
+                    <SolidColorBrush x:Key="AppNavSelectedTextBrush" Color="#DCE6FF" />
+                    <SolidColorBrush x:Key="AppAccentBrush" Color="#5B8CFF" />
+                    <SolidColorBrush x:Key="AppAccentTextBrush" Color="#0B1430" />
+                    <SolidColorBrush x:Key="AppDeviceCardBackgroundBrush" Color="#22252D" />
+                    <SolidColorBrush x:Key="AppDeviceCardBorderBrush" Color="#2F3442" />
+                    <SolidColorBrush x:Key="AppKeyHintBorderBrush" Color="#3A3B40" />
+                    <SolidColorBrush x:Key="AppSegmentBackgroundBrush" Color="#EB28292E" />
+                    <SolidColorBrush x:Key="AppSegmentSelectedBrush" Color="#F2F2F4" />
+                    <SolidColorBrush x:Key="AppSegmentSelectedTextBrush" Color="#141416" />
+                    <SolidColorBrush x:Key="AppSegmentHoverBrush" Color="#1FFFFFFF" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="AppWindowBackgroundBrush" Color="#FAFAFB" />
+                    <SolidColorBrush x:Key="AppChromeBackgroundBrush" Color="#EEEFF2" />
+                    <SolidColorBrush x:Key="AppDividerBrush" Color="#E1E3E8" />
+                    <SolidColorBrush x:Key="AppInputBackgroundBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="AppInputBorderBrush" Color="#D9DBE1" />
+                    <SolidColorBrush x:Key="AppTextPrimaryBrush" Color="#1B1C1F" />
+                    <SolidColorBrush x:Key="AppTextSecondaryBrush" Color="#5E6068" />
+                    <SolidColorBrush x:Key="AppNavTextBrush" Color="#2B2C31" />
+                    <SolidColorBrush x:Key="AppNavHoverBrush" Color="#0F000000" />
+                    <SolidColorBrush x:Key="AppNavSelectedBackgroundBrush" Color="#DCE5FF" />
+                    <SolidColorBrush x:Key="AppNavSelectedTextBrush" Color="#1E3A8A" />
+                    <SolidColorBrush x:Key="AppAccentBrush" Color="#3B6CF6" />
+                    <SolidColorBrush x:Key="AppAccentTextBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="AppDeviceCardBackgroundBrush" Color="#EEF2FC" />
+                    <SolidColorBrush x:Key="AppDeviceCardBorderBrush" Color="#D3DCF3" />
+                    <SolidColorBrush x:Key="AppKeyHintBorderBrush" Color="#D0D2D8" />
+                    <SolidColorBrush x:Key="AppSegmentBackgroundBrush" Color="#F2FFFFFF" />
+                    <SolidColorBrush x:Key="AppSegmentSelectedBrush" Color="#1B1C1F" />
+                    <SolidColorBrush x:Key="AppSegmentSelectedTextBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="AppSegmentHoverBrush" Color="#14000000" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <!-- 强调色 #5B8CFF：深色主题下强调按钮用 Light2，悬停 / 按下用 Light1 / Light3；浅色主题用 Dark1（#4A78E6），按钮文字是白色 -->
+            <Color x:Key="SystemAccentColor">#5B8CFF</Color>
+            <Color x:Key="SystemAccentColorLight1">#6E9AFF</Color>
+            <Color x:Key="SystemAccentColorLight2">#5B8CFF</Color>
+            <Color x:Key="SystemAccentColorLight3">#86ABFF</Color>
+            <Color x:Key="SystemAccentColorDark1">#4A78E6</Color>
+            <Color x:Key="SystemAccentColorDark2">#3B64C7</Color>
+            <Color x:Key="SystemAccentColorDark3">#2C4FA6</Color>
+
+            <FontFamily x:Key="AppFontFamily">Segoe UI Variable Text, Microsoft YaHei UI</FontFamily>
+
+            <!--
+              页面里的小节标题（「1. 备份内容」）。不用系统的 SubtitleTextBlockStyle：它是半粗（SemiBold），
+              20 号字时中文、日文退回到一种很细、像宋体的字形；用粗体就是正常的雅黑 / 正黑。
+            -->
+            <Style x:Key="SectionTitleTextBlockStyle" TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}">
+                <Setter Property="FontSize" Value="20" />
+                <Setter Property="FontWeight" Value="Bold" />
+            </Style>
+
+            <!-- 标题栏右侧的次要按钮（「选择」） -->
+            <Style x:Key="ChromeButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="Height" Value="34" />
+                <Setter Property="Padding" Value="14,0" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="Background" Value="{ThemeResource AppInputBackgroundBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource AppInputBorderBrush}" />
+                <Setter Property="Foreground" Value="{ThemeResource AppTextPrimaryBrush}" />
+            </Style>
+
+            <!-- 强调按钮（「导入」） -->
+            <Style x:Key="ChromeAccentButtonStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
+                <Setter Property="Height" Value="34" />
+                <Setter Property="Padding" Value="14,0" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="FontWeight" Value="Bold" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Foreground" Value="{ThemeResource AppAccentTextBrush}" />
+            </Style>
+            <!--
+              侧边栏的一项：同一组（GroupName）里只有一项选中。
+              悬停底色和选中底色是两层，选中项悬停时仍保持选中色。
+            -->
+            <Style x:Key="SidebarItemStyle" TargetType="RadioButton">
+                <Setter Property="Foreground" Value="{ThemeResource AppNavTextBrush}" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="Padding" Value="10,8" />
+                <Setter Property="MinHeight" Value="36" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="UseSystemFocusVisuals" Value="True" />
+                <Setter Property="FocusVisualMargin" Value="-2" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="RadioButton">
+                            <Grid x:Name="RootGrid" Background="Transparent" MinHeight="{TemplateBinding MinHeight}">
+                                <Border x:Name="HoverBackground" CornerRadius="8" Opacity="0"
+                                        Background="{ThemeResource AppNavHoverBrush}" />
+                                <Border x:Name="SelectedBackground" CornerRadius="8" Opacity="0"
+                                        Background="{ThemeResource AppNavSelectedBackgroundBrush}" />
+                                <ContentPresenter x:Name="ContentPresenter"
+                                                  Content="{TemplateBinding Content}"
+                                                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                  Padding="{TemplateBinding Padding}"
+                                                  Foreground="{TemplateBinding Foreground}"
+                                                  FontSize="{TemplateBinding FontSize}"
+                                                  FontWeight="{TemplateBinding FontWeight}"
+                                                  HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                  VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="HoverBackground.Opacity" Value="1" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="HoverBackground.Opacity" Value="0.7" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="ContentPresenter.Opacity" Value="0.4" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                    <VisualStateGroup x:Name="CheckStates">
+                                        <VisualState x:Name="Checked">
+                                            <VisualState.Setters>
+                                                <Setter Target="SelectedBackground.Opacity" Value="1" />
+                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource AppNavSelectedTextBrush}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Unchecked" />
+                                        <VisualState x:Name="Indeterminate" />
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <!-- 底部悬浮的视图切换（年 / 月 / 日 / 所有照片）里的一段：选中 = 白底黑字 -->
+            <Style x:Key="SegmentItemStyle" TargetType="RadioButton">
+                <Setter Property="Foreground" Value="{ThemeResource AppNavTextBrush}" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="FontWeight" Value="Medium" />
+                <Setter Property="Height" Value="34" />
+                <Setter Property="MinWidth" Value="64" />
+                <Setter Property="Padding" Value="16,0" />
+                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="UseSystemFocusVisuals" Value="True" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="RadioButton">
+                            <Grid x:Name="RootGrid" Background="Transparent">
+                                <Border x:Name="HoverBackground" CornerRadius="17" Opacity="0" Background="{ThemeResource AppSegmentHoverBrush}" />
+                                <Border x:Name="SelectedBackground" CornerRadius="17" Opacity="0"
+                                        Background="{ThemeResource AppSegmentSelectedBrush}" />
+                                <ContentPresenter x:Name="ContentPresenter"
+                                                  Content="{TemplateBinding Content}"
+                                                  Padding="{TemplateBinding Padding}"
+                                                  Foreground="{TemplateBinding Foreground}"
+                                                  FontSize="{TemplateBinding FontSize}"
+                                                  FontWeight="{TemplateBinding FontWeight}"
+                                                  HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                  VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="HoverBackground.Opacity" Value="1" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="HoverBackground.Opacity" Value="0.6" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled" />
+                                    </VisualStateGroup>
+                                    <VisualStateGroup x:Name="CheckStates">
+                                        <VisualState x:Name="Checked">
+                                            <VisualState.Setters>
+                                                <Setter Target="SelectedBackground.Opacity" Value="1" />
+                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource AppSegmentSelectedTextBrush}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Unchecked" />
+                                        <VisualState x:Name="Indeterminate" />
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

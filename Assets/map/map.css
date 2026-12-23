@@ -1,0 +1,33 @@
+html, body, #map { margin: 0; height: 100%; background: #141416; font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Yu Gothic UI", sans-serif; }
+
+/* 照片圆点：圆角方形缩略图 + 右下角张数。
+   这个元素本身就是 MapLibre 的 marker：它用 position: absolute + 行内 transform 摆位置，
+   所以这里不能改 position（改成 relative 会让圆点按文档流一个个往下排，位置越来越偏南），
+   也不能在元素本身上用 transform 的动画 / 过渡（会盖掉或拖慢摆位置的 transform）；放大效果放在里面的图片上。 */
+.photo-marker { cursor: pointer; width: 48px; height: 48px; }
+.photo-marker:hover { z-index: 10; }
+.photo-marker img { width: 48px; height: 48px; object-fit: cover; border-radius: 9px; border: 2px solid #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); background: #2a2c30; display: block; box-sizing: border-box; transition: transform 120ms ease-out; }
+.photo-marker:hover img { transform: scale(1.12); }
+.photo-marker .count { position: absolute; right: -8px; bottom: -6px; min-width: 20px; height: 20px; padding: 0 6px;
+  border-radius: 10px; background: #5B8CFF; color: #fff; font-size: 12px; font-weight: 600; line-height: 20px;
+  text-align: center; box-sizing: border-box; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); }
+
+/* 从大图跳过来的那张：在位置上方，蓝框、大一点、下面一个小三角指着位置，盖在别的圆点上面 */
+.maplibregl-marker:has(> .focus-marker) { z-index: 20; }
+.focus-marker { cursor: pointer; width: 72px; height: 72px; }   /* 同上：不改 position，元素本身不加 transform 动画 */
+.focus-marker img { width: 72px; height: 72px; object-fit: cover; border-radius: 12px; border: 3px solid #5B8CFF;
+  box-shadow: 0 0 0 4px rgba(91, 140, 255, 0.35), 0 4px 14px rgba(0, 0, 0, 0.55); background: #2a2c30; display: block; box-sizing: border-box;
+  animation: focus-pop 260ms ease-out; }
+.focus-marker::after { content: ""; position: absolute; left: 50%; bottom: -9px; margin-left: -8px;
+  border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 9px solid #5B8CFF; }
+@keyframes focus-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.maplibregl-ctrl-attrib { font-size: 11px; }
+
+/* 选点模式的十字（docs/design/date-location.md 3.4）：不挡鼠标，地图照常拖 */
+#crosshair { position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; pointer-events: none; }
+#crosshair[hidden] { display: none; }
+#crosshair::before, #crosshair::after { content: ""; position: absolute; background: #e5484d; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.9); }
+#crosshair::before { left: 17px; top: 0; width: 2px; height: 36px; }
+#crosshair::after { top: 17px; left: 0; height: 2px; width: 36px; }

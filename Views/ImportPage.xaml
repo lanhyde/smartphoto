@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 从手机导入（式样书 docs/design/phone-import.md 第 2、5 节） -->
+<UserControl
+    x:Class="SmartPhoto.Views.ImportPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:SmartPhoto.Localization"
+    xmlns:vm="using:SmartPhoto.ViewModels"
+    xmlns:imp="using:SmartPhoto.Import">
+
+    <UserControl.Resources>
+        <CollectionViewSource x:Name="DaysSource" IsSourceGrouped="True" />
+    </UserControl.Resources>
+
+    <Grid Padding="28,24,28,0" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- 标题行：标题 + 设备选择；右侧刷新 / 导入 -->
+        <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" Spacing="16">
+                <TextBlock Text="{x:Bind Vm.Title, Mode=OneWay}" FontSize="28" FontWeight="Bold"
+                           Foreground="{ThemeResource AppTextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                <!-- 连着两台以上设备时才显示 -->
+                <ComboBox x:Name="DevicePicker" VerticalAlignment="Center" MinWidth="160"
+                          ItemsSource="{x:Bind Vm.Devices}" SelectionChanged="DevicePicker_SelectionChanged"
+                          IsEnabled="{x:Bind Vm.IsIdle, Mode=OneWay}" Visibility="Collapsed">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="imp:WpdDeviceSource">
+                            <TextBlock Text="{x:Bind DisplayName}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Click="Refresh_Click" IsEnabled="{x:Bind Vm.IsIdle, Mode=OneWay}" ToolTipService.ToolTip="{l:T Text='重新查找设备'}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE72C;" FontSize="14" />
+                        <TextBlock Text="{l:T Text='刷新'}" />
+                    </StackPanel>
+                </Button>
+                <Button Content="{x:Bind Vm.ImportButtonText, Mode=OneWay}" Click="Import_Click"
+                        IsEnabled="{x:Bind Vm.CanImport, Mode=OneWay}" Style="{StaticResource AccentButtonStyle}"
+                        Visibility="{x:Bind Vm.IsIdle, Mode=OneWay}" />
+                <Button Content="{l:T Text='取消'}" Click="CancelImport_Click" Visibility="{x:Bind Vm.IsImporting, Mode=OneWay}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- 摘要 + 选项 / 导入进度 -->
+        <Grid Grid.Row="1" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="6" Visibility="{x:Bind Vm.IsIdle, Mode=OneWay}">
+                <TextBlock Text="{x:Bind Vm.SummaryText, Mode=OneWay}" FontSize="13"
+                           Foreground="{ThemeResource AppTextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                <Grid ColumnSpacing="4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{x:Bind Vm.TargetText, Mode=OneWay}" FontSize="13" VerticalAlignment="Center"
+                               Foreground="{ThemeResource AppTextSecondaryBrush}" TextTrimming="CharacterEllipsis"
+                               ToolTipService.ToolTip="{x:Bind Vm.ImportRoot, Mode=OneWay}" />
+                    <HyperlinkButton Grid.Column="1" Content="{l:T Text='更改'}" Click="ChangeRoot_Click" Padding="4,0" FontSize="13" />
+                </Grid>
+                <TextBlock Text="{x:Bind Vm.ListingText, Mode=OneWay}" FontSize="12"
+                           Foreground="{ThemeResource AppTextSecondaryBrush}" Visibility="{x:Bind Vm.IsListing, Mode=OneWay}" />
+            </StackPanel>
+            <StackPanel Spacing="6" Visibility="{x:Bind Vm.IsImporting, Mode=OneWay}">
+                <TextBlock Text="{x:Bind Vm.ImportProgressText, Mode=OneWay}" FontSize="13"
+                           Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                <ProgressBar Value="{x:Bind Vm.ImportPercent, Mode=OneWay}" Maximum="100" MaxWidth="520" HorizontalAlignment="Left" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
+                        Visibility="{x:Bind Vm.IsIdle, Mode=OneWay}">
+                <CheckBox Content="{l:T Text='导入后从手机删除'}" IsChecked="{x:Bind Vm.DeleteAfterImport, Mode=TwoWay}" MinWidth="0"
+                          Visibility="{x:Bind Vm.CanDeleteFromDevice, Mode=OneWay}"
+                          ToolTipService.ToolTip="{l:T Text='仅删除已完整复制到电脑的照片；导入完成后会再次确认'}" />
+                <CheckBox Content="{l:T Text='仅显示新项目'}" IsChecked="{x:Bind Vm.ShowOnlyNew, Mode=TwoWay}" MinWidth="0" />
+                <Button Content="{l:T Text='选择全部新项目'}" Click="SelectAllNew_Click" />
+                <Button Content="{l:T Text='全部取消选择'}" Click="SelectNone_Click" />
+            </StackPanel>
+        </Grid>
+
+        <InfoBar x:Name="ResultBar" Grid.Row="2" IsClosable="True" IsOpen="False" />
+
+        <!-- 网格：按天分组；点格子勾选 / 取消 -->
+        <GridView x:Name="Grid" Grid.Row="3" Margin="-4,0,-28,0" Padding="0,0,28,24"
+                  ItemsSource="{x:Bind DaysSource.View, Mode=OneWay}"
+                  SelectionMode="None" IsItemClickEnabled="{x:Bind Vm.IsIdle, Mode=OneWay}" ItemClick="Grid_ItemClick"
+                  ContainerContentChanging="Grid_ContainerContentChanging">
+            <GridView.ItemContainerStyle>
+                <Style TargetType="GridViewItem" BasedOn="{StaticResource DefaultGridViewItemStyle}">
+                    <Setter Property="Margin" Value="0,0,3,3" />
+                    <Setter Property="Padding" Value="0" />
+                    <Setter Property="MinWidth" Value="0" />
+                    <Setter Property="MinHeight" Value="0" />
+                </Style>
+            </GridView.ItemContainerStyle>
+            <GridView.GroupStyle>
+                <GroupStyle HidesIfEmpty="True">
+                    <GroupStyle.HeaderTemplate>
+                        <DataTemplate x:DataType="vm:ImportDayGroup">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <TextBlock Text="{x:Bind Title, Mode=OneWay}" FontSize="15" FontWeight="SemiBold"
+                                           Foreground="{ThemeResource AppTextPrimaryBrush}" VerticalAlignment="Center" />
+                                <HyperlinkButton Content="{l:T Text='选择当天'}" Tag="{x:Bind}" Click="SelectDay_Click" FontSize="12" Padding="4,0" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </GroupStyle.HeaderTemplate>
+                </GroupStyle>
+            </GridView.GroupStyle>
+            <GridView.ItemTemplate>
+                <DataTemplate x:DataType="vm:ImportItem">
+                    <Grid Width="132" Height="132" CornerRadius="4" ToolTipService.ToolTip="{x:Bind ToolTip}"
+                          Background="{ThemeResource ControlAltFillColorSecondaryBrush}">
+                        <Image Source="{x:Bind Thumbnail, Mode=OneWay}" Stretch="UniformToFill" Opacity="{x:Bind ItemOpacity, Mode=OneWay}" />
+                        <!-- 左上：实况；右下：视频 -->
+                        <FontIcon Glyph="&#xE8B3;" FontSize="13" Foreground="White" Margin="6" HorizontalAlignment="Left"
+                                  VerticalAlignment="Top" Visibility="{x:Bind IsLive}" ToolTipService.ToolTip="{l:T Text='实况照片'}" />
+                        <FontIcon Glyph="&#xE714;" FontSize="13" Foreground="White" Margin="6" HorizontalAlignment="Right"
+                                  VerticalAlignment="Bottom" Visibility="{x:Bind IsVideo}" />
+                        <!-- 已导入 / 图库已有 -->
+                        <Border Visibility="{x:Bind ShowBadge, Mode=OneWay}" Background="#B0000000" CornerRadius="4"
+                                Padding="6,2" Margin="6" HorizontalAlignment="Left" VerticalAlignment="Bottom">
+                            <TextBlock Text="{x:Bind BadgeText, Mode=OneWay}" FontSize="11" Foreground="White" />
+                        </Border>
+                        <!-- 勾选：右上角圆圈；选中时强调色对勾 + 边框 -->
+                        <Border Visibility="{x:Bind IsSelected, Mode=OneWay}" BorderThickness="3" CornerRadius="4"
+                                BorderBrush="{ThemeResource AccentFillColorDefaultBrush}" />
+                        <Grid Width="22" Height="22" Margin="6" HorizontalAlignment="Right" VerticalAlignment="Top"
+                              Visibility="{x:Bind IsSelectable, Mode=OneWay}">
+                            <Ellipse Fill="#40000000" Stroke="White" StrokeThickness="1.5" />
+                            <Ellipse Fill="{ThemeResource AccentFillColorDefaultBrush}" Stroke="White" StrokeThickness="1.5"
+                                     Visibility="{x:Bind IsSelected, Mode=OneWay}" />
+                            <FontIcon Glyph="&#xE73E;" FontSize="12" Foreground="White" Visibility="{x:Bind IsSelected, Mode=OneWay}" />
+                        </Grid>
+                    </Grid>
+                </DataTemplate>
+            </GridView.ItemTemplate>
+        </GridView>
+
+        <!-- 没有设备 / 等待允许 / 读取中（还没有任何项目）/ 出错 -->
+        <StackPanel x:Name="MessagePanel" Grid.Row="3" Spacing="10" MaxWidth="560" HorizontalAlignment="Center"
+                    VerticalAlignment="Center" Margin="0,0,0,80">
+            <ProgressRing x:Name="MessageRing" IsActive="False" Width="32" Height="32" />
+            <FontIcon x:Name="MessageIcon" Glyph="&#xE8EA;" FontSize="40" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+            <TextBlock Text="{x:Bind Vm.MessageTitle, Mode=OneWay}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center"
+                       TextAlignment="Center" TextWrapping="Wrap" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+            <TextBlock Text="{x:Bind Vm.MessageText, Mode=OneWay}" FontSize="13" TextWrapping="Wrap" LineHeight="22"
+                       Foreground="{ThemeResource AppTextSecondaryBrush}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

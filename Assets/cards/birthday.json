@@ -1,0 +1,27 @@
+// 生日（竖）：圆点底纹，圆形照片，Happy Birthday + 留言 + 署名。
+// 单位毫米，纸 100×148。
+{
+  "id": "birthday",
+  "name": { "ja": "誕生日", "zh": "生日" },
+  "category": "birthday",
+  "orientation": "portrait",
+  "background": { "color": "#FFF7F1" },
+  "decorations": [
+    { "kind": "pattern", "rect": [0, 0, 100, 148], "pattern": "dots", "color": "#F7DCCF", "scaleMm": 7 },
+    { "kind": "rect", "rect": [8, 96, 84, 46], "color": "#FFF7F1" }
+  ],
+  "photos": [
+    { "id": "main", "rect": [14, 10, 72, 72], "cornerMm": 36, "borderMm": 2, "borderColor": "#FFFFFF" }
+  ],
+  "texts": [
+    { "id": "title", "label": { "ja": "タイトル", "zh": "标题" }, "rect": [8, 98, 84, 15], "font": "Segoe Script",
+      "minPt": 18, "maxPt": 30, "align": "center", "color": "#C8475A",
+      "default": { "ja": "Happy Birthday", "zh": "Happy Birthday" } },
+    { "id": "message", "label": { "ja": "メッセージ", "zh": "留言" }, "rect": [12, 115, 76, 16], "font": "Yu Gothic",
+      "minPt": 7, "maxPt": 11, "align": "center", "color": "#4A3F3A",
+      "default": { "ja": "お誕生日おめでとう！\nすてきな一年になりますように", "zh": "生日快乐！\n愿你新的一岁天天开心" } },
+    { "id": "signature", "label": { "ja": "差出人", "zh": "署名" }, "rect": [12, 132, 76, 7], "font": "Yu Gothic",
+      "minPt": 7, "maxPt": 10, "align": "center", "color": "#7A6A62",
+      "default": { "ja": "", "zh": "" } }
+  ]
+}

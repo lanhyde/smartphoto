@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 贺卡第 2 步的核对（docs/design/greeting-cards.md 第 9 节）：直接编译应用里的 Imaging/CardRenderer.cs，
+       用生成的测试照片把 Assets/cards 里的每个模板按日文、中文各渲染一张 300 dpi 的 PNG，检查文字放不放得下。不读图库。用法见 Program.cs 开头。 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <Platforms>x64</Platforms>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <UseWinUI>false</UseWinUI>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\..\Imaging\CardRenderer.cs" Link="CardRenderer.cs" />
+    <Compile Include="..\..\..\Imaging\AddressRenderer.cs" Link="AddressRenderer.cs" />
+    <ProjectReference Include="..\..\..\SmartPhoto.Core\SmartPhoto.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Graphics.Win2D" Version="1.4.0" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2957" />
+  </ItemGroup>
+</Project>

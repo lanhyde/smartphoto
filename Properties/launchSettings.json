@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "SmartPhoto (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "SmartPhoto (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+// 年賀状 · 和风（竖）：上面一张大照片；下面水墨生肖、竖排賀詞和本文；底下青海波 + 红色水引线。
+// 单位毫米，纸 100×148。格式见 SmartPhoto.Core/Cards/CardTemplate.cs。
+{
+  "id": "newyear-wa",
+  "name": { "ja": "年賀状・和風", "zh": "贺年卡 · 和风" },
+  "category": "newyear",
+  "orientation": "portrait",
+  "background": { "color": "#FBF7EE" },
+  "decorations": [
+    { "kind": "pattern", "rect": [0, 127, 100, 21], "pattern": "seigaiha", "color": "#DCE4EA", "scaleMm": 5 },
+    { "kind": "line", "rect": [6, 124.6, 88, 0], "color": "#B3202A", "strokeMm": 0.5 },
+    { "kind": "line", "rect": [6, 125.6, 88, 0], "color": "#C9A55A", "strokeMm": 0.25 },
+    { "kind": "zodiac", "rect": [4, 71, 36, 40], "style": "ink" }
+  ],
+  "photos": [
+    { "id": "main", "rect": [7, 7, 86, 60], "cornerMm": 1.2, "borderMm": 1.2, "borderColor": "#FFFFFF" }
+  ],
+  "texts": [
+    { "id": "greeting", "label": { "ja": "賀詞", "zh": "贺词" }, "rect": [74, 71, 20, 46], "font": "Yu Mincho",
+      "minPt": 20, "maxPt": 34, "vertical": true, "color": "#1E1E1E",
+      "default": { "ja": "謹賀新年", "zh": "恭贺新禧" } },
+    { "id": "message", "label": { "ja": "本文", "zh": "正文" }, "rect": [46, 71, 26, 44], "font": "Yu Mincho",
+      "minPt": 6.5, "maxPt": 8.5, "vertical": true, "color": "#3A3632",
+      "default": { "ja": "旧年中はお世話になりました\n本年もよろしくお願いいたします", "zh": "感谢您过去一年的关照\n祝您新年快乐 万事如意" } },
+    { "id": "date", "label": { "ja": "日付", "zh": "日期" }, "rect": [6, 116, 40, 6.5], "font": "Yu Mincho",
+      "minPt": 7, "maxPt": 10, "color": "#3A3632",
+      "default": { "ja": "{reiwa} 元旦", "zh": "{year} 年 元旦" } },
+    { "id": "signature", "label": { "ja": "差出人", "zh": "署名" }, "rect": [46, 116, 48, 6.5], "font": "Yu Mincho",
+      "minPt": 7, "maxPt": 10, "align": "end", "color": "#3A3632",
+      "default": { "ja": "", "zh": "" } }
+  ]
+}

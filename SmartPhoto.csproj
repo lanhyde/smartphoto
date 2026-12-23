@@ -1,0 +1,124 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <!-- Core 和测试项目在子目录里，不要被 UI 项目的默认通配符重复编译；tools\ 里是开发时跑的单文件程序（用 dotnet run 的 file 选项跑） -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);SmartPhoto.Core\**;SmartPhoto.Tests\**;tools\**</DefaultItemExcludes>
+    <!-- 入口在 Program.cs（单实例） -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>   <!-- 只支持 Windows 11 写在 Package.appxmanifest 的 MinVersion 里；这里改了 TFM 也得改，输出目录会变 -->
+    <RootNamespace>SmartPhoto</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- exe 文件本身的图标（资源管理器里看到的） -->
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+    <Platforms>x86;x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x86;win-x64;win-arm64</RuntimeIdentifiers>
+    <PublishProfile>win-$(Platform).pubxml</PublishProfile>
+    <UseWinUI>true</UseWinUI>
+    <WinUISDKReferences>false</WinUISDKReferences>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <Nullable>enable</Nullable>
+    <!--
+      Release 会裁剪（PublishTrimmed），托管对象传给 WinRT（如 ItemsSource = ObservableCollection<T>）
+      要靠 CsWinRT 源生成器生成的 vtable；生成的代码用 unsafe，不开这个它会静默跳过，
+      Debug 下靠反射兜底看不出来，Release 一启动就崩（NullReferenceException in GetAbiToProjectionVftblPtr）。
+    -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- 把 CsWinRT 的裁剪/AOT 兼容性问题以警告形式报出来（CsWinRT1028/1030 等），别等到 Release 运行时才发现 -->
+    <CsWinRTAotWarningLevel>2</CsWinRTAotWarningLevel>
+  </PropertyGroup>
+
+  <!-- 界面文字翻译：到处都能直接写 L("…")（docs/design/i18n-setup-wizard.md 第 3.1 节） -->
+  <ItemGroup>
+    <Using Include="SmartPhoto.Core.Localization.Loc" Static="true" />
+    <Using Include="SmartPhoto.Core.Localization" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 包清单用的各尺寸图标（scale-* / targetsize-*，MRT 按 DPI 自动挑） -->
+    <Content Include="Assets\SplashScreen.*.png" />
+    <Content Include="Assets\LockScreenLogo.*.png" />
+    <Content Include="Assets\Square150x150Logo.*.png" />
+    <Content Include="Assets\Square44x44Logo.*.png" />
+    <!-- 不打包（MSI 版）时 ms-appx:/// 不能用，标题栏图标从 exe 旁边的文件读（MainWindow 构造函数） -->
+    <Content Update="Assets\Square44x44Logo.targetsize-32_altform-unplated.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\StoreLogo.scale-*.png" />
+    <Content Include="Assets\Wide310x150Logo.*.png" />
+    <!-- 窗口标题栏 / 任务栏图标（MainWindow 里 AppWindow.SetIcon） -->
+    <Content Include="Assets\AppIcon.ico" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 600x300 的小 HEIC，用来检测系统能否解码 HEIC（见 Imaging/HeifSupport.cs） -->
+    <Content Include="Assets\heif-probe.heic" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 离线地名（GeoNames，CC BY 4.0），由 tools/geodata/build_places.py 生成 -->
+    <Content Include="Assets\geo\places.bin.gz" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 行政区边界（国土数値情報 N03，CC BY 4.0；geoBoundaries CHN ADM2，PDDL），由 tools/geodata/build_places.py 生成 -->
+    <Content Include="Assets\geo\boundaries.bin.gz" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 界面翻译表，每种语言一个（docs/design/i18n-setup-wizard.md 第 6 节） -->
+    <Content Include="Assets\i18n\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 地名搜索索引（「调整位置」用，GeoNames），由 tools/geodata/build_search.py 生成 -->
+    <Content Include="Assets\geo\search.bin.gz" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 视觉查询的名字表（Wikidata，CC0；docs/design/visual-lookup.md），由 tools/lookup 生成 -->
+    <Content Include="Assets\lookup\labels.bin.gz" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 地图页（WebView2 + MapLibre，见 docs/design/map.md）：网页、MapLibre、离线粗地图 -->
+    <Content Include="Assets\map\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 贺卡（docs/design/greeting-cards.md）：模板 JSON 和 12 生肖图（水墨、剪纸，由 tools/cards/slice_zodiac.py 切出来） -->
+    <Content Include="Assets\cards\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 回忆的配乐（docs/design/memories.md 第 5 节）：曲子走 Git LFS，tracks.json 是清单（节拍、许可证、署名） -->
+    <Content Include="Assets\music\*.m4a;Assets\music\tracks.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 人物与宠物识别的模型（docs/design/people-pets.md）：走 Git LFS，models.json 是清单，LICENSES.txt 是许可证全文 -->
+    <Content Include="Assets\models\*.onnx;Assets\models\models.json;Assets\models\LICENSES.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 第三方许可证清单（tools/licenses/build_notices.py 生成，设置 › 关于里显示） -->
+    <Content Include="Assets\THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- GPL-3.0 全文，随应用分发（docs/design/open-source.md 第 3 节） -->
+    <Content Include="LICENSE" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Manifest Include="$(ApplicationManifest)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="SmartPhoto.Core\SmartPhoto.Core.csproj" />
+  </ItemGroup>
+
+  <!--
+    Defining the "Msix" ProjectCapability here allows the Single-project MSIX Packaging
+    Tools extension to be activated for this project even if the Windows App SDK Nuget
+    package has not yet been restored.
+  -->
+  <ItemGroup Condition="'$(DisableMsixProjectCapabilityAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
+    <ProjectCapability Include="Msix" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Graphics.Win2D" Version="1.4.0" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2957" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
+  </ItemGroup>
+
+  <!--
+    ONNX Runtime 的原生库（人物与宠物识别）：x64 / ARM64 用 Windows App SDK 自带的 Windows ML
+    （Microsoft.Windows.AI.MachineLearning：onnxruntime.dll 1.28.3 + DirectML.dll），不另加包，否则两个 onnxruntime.dll 打包冲突。
+    Core 引用的托管层 Microsoft.ML.OnnxRuntime.Managed 1.24.4 比原生库旧，ONNX Runtime 的 C API 向后兼容。
+    Windows ML 没有 x86：x86 用纯 CPU 的包（FaceModels 加 DirectML 失败时自动退回 CPU）。
+  -->
+  <ItemGroup Condition="'$(Platform)' == 'x86'">
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.24.4" />
+  </ItemGroup>
+
+  <!--
+    Defining the "HasPackageAndPublishMenuAddedByProject" property here allows the Solution
+    Explorer "Package and Publish" context menu entry to be enabled for this project even if
+    the Windows App SDK Nuget package has not yet been restored.
+  -->
+  <PropertyGroup Condition="'$(DisableHasPackageAndPublishMenuAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
+    <HasPackageAndPublishMenu>true</HasPackageAndPublishMenu>
+  </PropertyGroup>
+
+  <!-- Publish Properties -->
+  <PropertyGroup>
+    <PublishReadyToRun Condition="'$(Configuration)' == 'Debug'">False</PublishReadyToRun>
+    <PublishReadyToRun Condition="'$(Configuration)' != 'Debug'">True</PublishReadyToRun>
+    <PublishTrimmed Condition="'$(Configuration)' == 'Debug'">False</PublishTrimmed>
+    <PublishTrimmed Condition="'$(Configuration)' != 'Debug'">True</PublishTrimmed>
+  </PropertyGroup>
+</Project>

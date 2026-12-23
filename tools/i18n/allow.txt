@@ -1,0 +1,25 @@
+# 不用翻译的中文（docs/design/i18n-setup-wizard.md 第 0 节、第 3.6 节）。测试 LocalizationTests 读这个文件。
+#   file:路径前缀      整个文件不看（内容本身、搜索词、模型提示词）
+#   before:正则        字符串前面紧挨着的代码（日志、出错位置的说明）
+# 每条后面用「 # 」写原因。
+
+before:LogCrash\(   # crash.log 里的出错位置，给我看的，不翻译
+before:Debug\.WriteLine\(   # 调试输出
+before:Log\?\.Invoke\(   # sidecar.log 这类日志
+
+# Core 里是内容、不是界面文字的（第 0 节）
+file:SmartPhoto.Core/Geo/PlaceSearch.cs   # 搜索时认的词、繁简日字形折叠
+file:SmartPhoto.Core/Timeline/PhotoSearch.cs   # 搜索时认的词（视频、实况、收藏…）
+file:SmartPhoto.Core/Timeline/DateWords.cs   # 搜索时认的韩语日期记号「년 월 일」
+file:SmartPhoto.Core/Timeline/ScreenshotDetector.cs   # 各语言截屏文件名里的词
+file:SmartPhoto.Core/Geo/CoordinateParser.cs   # 输入坐标时认的「北纬」「東経」
+file:SmartPhoto.Core/Scene/SceneMatcher.cs   # 搜索词里的动物名（对手规则）
+file:SmartPhoto.Core/Lookup/LabelPrompts.cs   # 查询的名字表本来就有中、日、英三种
+file:SmartPhoto.Core/Cards/AddressCsv.cs   # 宛名 CSV 的各种列名写法
+file:SmartPhoto.Core/Cards/AddressLayout.cs   # 日本的都道府县、汉字数字（宛名面的内容）
+file:SmartPhoto.Core/Cards/AddressBook.cs   # 敬称「様」「御中」（宛名面的内容）
+file:SmartPhoto.Core/Localization/   # 翻译本身：语言名、各语言的日期写法
+file:SmartPhoto.Core/Cards/CardZodiac.cs   # 干支、汉字数字（年贺状上的内容）
+before:public const string PhotosFolder =   # 备份包里照片的文件夹名：格式的一部分，恢复时靠它认，不能跟着语言变
+before:public const string Placeholder =   # 日志里替换私密相册路径的字（日志不翻译）
+before: CommandText =   # SQL（注释里的中文不是界面文字）

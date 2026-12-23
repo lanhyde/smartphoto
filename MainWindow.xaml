@@ -1,0 +1,580 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="SmartPhoto.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:SmartPhoto.Localization"
+    xmlns:local="using:SmartPhoto"
+    xmlns:vm="using:SmartPhoto.ViewModels"
+    xmlns:timeline="using:SmartPhoto.Controls.Timeline"
+    xmlns:viewer="using:SmartPhoto.Controls.Viewer"
+    xmlns:slideshow="using:SmartPhoto.Controls.Slideshow"
+    xmlns:compare="using:SmartPhoto.Controls.Compare"
+    xmlns:cards="using:SmartPhoto.Controls.Cards"
+    xmlns:controls="using:SmartPhoto.Controls"
+    xmlns:views="using:SmartPhoto.Views"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Title="SmartPhoto">
+
+    <Grid x:Name="WindowRoot" Background="{ThemeResource AppWindowBackgroundBrush}" KeyboardAcceleratorPlacementMode="Hidden">
+    <Grid.RowDefinitions>
+        <RowDefinition Height="52" />
+        <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <Grid.KeyboardAccelerators>
+        <KeyboardAccelerator Key="K" Modifiers="Control" Invoked="FocusSearch_Invoked" />
+        <KeyboardAccelerator Key="A" Modifiers="Control" Invoked="SelectAll_Invoked" />
+        <KeyboardAccelerator Key="Escape" Invoked="EndSelection_Invoked" />
+        <KeyboardAccelerator Key="Delete" Invoked="DeleteSelection_Invoked" />
+        <KeyboardAccelerator Key="C" Invoked="CompareSelection_Invoked" />
+    </Grid.KeyboardAccelerators>
+
+    <!-- 标题栏：ExtendsContentIntoTitleBar，整条可拖动；搜索框和按钮在 MainWindow.xaml.cs 里设成可点击区域 -->
+    <Grid x:Name="AppTitleBar" Background="{ThemeResource AppChromeBackgroundBrush}"
+          BorderBrush="{ThemeResource AppDividerBrush}" BorderThickness="0,0,0,1" ColumnSpacing="16">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" MinWidth="200" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" MinWidth="120" />
+            <ColumnDefinition x:Name="CaptionButtonsColumn" Width="0" />
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Orientation="Horizontal" Spacing="10" Margin="16,0,0,0" VerticalAlignment="Center">
+            <Image x:Name="TitleIcon" Source="ms-appx:///Assets/Square44x44Logo.targetsize-32_altform-unplated.png"
+                   Width="16" Height="16" VerticalAlignment="Center" />
+            <TextBlock Text="SmartPhoto" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"
+                       Foreground="{ThemeResource AppTextPrimaryBrush}" />
+        </StackPanel>
+
+        <!-- 搜索框：放大镜 + 输入 + Ctrl K 提示 -->
+        <Border x:Name="SearchHost" Grid.Column="1" MaxWidth="520" Height="34" HorizontalAlignment="Stretch"
+                VerticalAlignment="Center" CornerRadius="8" Padding="12,0,8,0"
+                Background="{ThemeResource AppInputBackgroundBrush}"
+                BorderBrush="{ThemeResource AppInputBorderBrush}" BorderThickness="1">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <FontIcon Glyph="&#xE721;" FontSize="14" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                <AutoSuggestBox x:Name="SearchBox" Grid.Column="1" VerticalAlignment="Center"
+                                PlaceholderText="{l:T Text='搜索日期、地点、照片中的文字…'}" FontSize="13"
+                                QuerySubmitted="SearchBox_QuerySubmitted" TextChanged="SearchBox_TextChanged"
+                                GotFocus="SearchBox_FocusChanged" LostFocus="SearchBox_FocusChanged">
+                    <AutoSuggestBox.Resources>
+                        <!-- 外框由 SearchHost 画，输入框本身透明无边 -->
+                        <SolidColorBrush x:Key="TextControlBackground" Color="Transparent" />
+                        <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="Transparent" />
+                        <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="Transparent" />
+                        <SolidColorBrush x:Key="TextControlBorderBrush" Color="Transparent" />
+                        <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="Transparent" />
+                        <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="Transparent" />
+                        <Thickness x:Key="TextControlBorderThemeThicknessFocused">0</Thickness>
+                        <Thickness x:Key="TextControlThemePadding">0,5,0,6</Thickness>
+                    </AutoSuggestBox.Resources>
+                </AutoSuggestBox>
+                <Border x:Name="SearchKeyHint" Grid.Column="2" VerticalAlignment="Center" CornerRadius="4"
+                        Padding="5,1" BorderThickness="1" BorderBrush="{ThemeResource AppKeyHintBorderBrush}"
+                        IsHitTestVisible="False">
+                    <TextBlock Text="Ctrl K" FontSize="11" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                </Border>
+            </Grid>
+        </Border>
+
+        <StackPanel x:Name="TitleBarButtons" Grid.Column="2" Orientation="Horizontal" Spacing="8"
+                    HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0">
+            <Button x:Name="SelectButton" Content="{l:T Text='选择'}" Style="{StaticResource ChromeButtonStyle}" Click="Select_Click"
+                    ToolTipService.ToolTip="{l:T Text='多选照片：添加到相簿、删除'}" />
+            <Button x:Name="ImportButton" Content="{l:T Text='导入'}" Style="{StaticResource ChromeAccentButtonStyle}" Click="Import_Click"
+                    ToolTipService.ToolTip="{l:T Text='通过 USB 从 iPhone / Android 导入照片和视频'}" />
+        </StackPanel>
+    </Grid>
+
+    <Grid x:Name="Root" Grid.Row="1">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="240" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- 左侧栏（Windows 11 上背景换成 Mica，见 MainWindow.Theme.cs） -->
+        <Grid x:Name="Sidebar" Background="{ThemeResource AppChromeBackgroundBrush}" BorderBrush="{ThemeResource AppDividerBrush}"
+              BorderThickness="0,0,1,0" Padding="12,16" RowSpacing="20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Spacing="2">
+                <RadioButton x:Name="NavLibrary" GroupName="Nav" Style="{StaticResource SidebarItemStyle}"
+                             IsChecked="True" Checked="Nav_Checked" FontWeight="Medium">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <FontIcon Glyph="&#xF0E2;" FontSize="16" />
+                        <TextBlock Text="{l:T Text='图库'}" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="NavMemories" GroupName="Nav" Style="{StaticResource SidebarItemStyle}" Checked="Nav_Checked">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <FontIcon Glyph="&#xE734;" FontSize="16" />
+                        <TextBlock Text="{l:T Text='精选回忆'}" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="NavMap" GroupName="Nav" Style="{StaticResource SidebarItemStyle}" Checked="Nav_Checked">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <FontIcon Glyph="&#xE707;" FontSize="16" />
+                        <TextBlock Text="{l:T Text='地图'}" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="NavPeople" GroupName="Nav" Style="{StaticResource SidebarItemStyle}" Checked="Nav_Checked">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <FontIcon Glyph="&#xE77B;" FontSize="16" />
+                        <TextBlock Text="{l:T Text='人物'}" />
+                    </StackPanel>
+                </RadioButton>
+                <!-- 做贺卡：不是一个页面，点了直接打开贺卡编辑器（框是空的，点框选照片） -->
+                <Button x:Name="NavCardButton" Click="NavCard_Click" HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Left" Background="Transparent" BorderThickness="0"
+                        CornerRadius="8" Padding="10,8" MinHeight="36"
+                        ToolTipService.ToolTip="{l:T Text='选择模板并放入照片，制作贺年卡、生日卡和感谢卡'}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <FontIcon Glyph="&#xE8C3;" FontSize="16" Foreground="{ThemeResource AppNavTextBrush}" />
+                        <TextBlock Text="{l:T Text='制作贺卡'}" FontSize="14" Foreground="{ThemeResource AppNavTextBrush}" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <!-- 相簿：智能相簿（由数据库字段算出来）；用户相簿和「新建相簿」等 v3 -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="{l:T Text='相簿'}" FontSize="12" Foreground="{ThemeResource AppTextSecondaryBrush}" Margin="10,0,0,6" />
+                    <RadioButton x:Name="NavFavorites" GroupName="Nav" Style="{StaticResource SidebarItemStyle}" Checked="Nav_Checked">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="{l:T Text='收藏'}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind Vm.FavoriteCountText, Mode=OneWay}" FontSize="12"
+                                       VerticalAlignment="Center" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                        </Grid>
+                    </RadioButton>
+                    <RadioButton x:Name="NavLive" GroupName="Nav" Style="{StaticResource SidebarItemStyle}" Checked="Nav_Checked">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="{l:T Text='实况照片'}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind Vm.LiveCountText, Mode=OneWay}" FontSize="12"
+                                       VerticalAlignment="Center" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                        </Grid>
+                    </RadioButton>
+                    <RadioButton x:Name="NavVideos" GroupName="Nav" Style="{StaticResource SidebarItemStyle}" Checked="Nav_Checked">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="{l:T Text='视频'}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind Vm.VideoCountText, Mode=OneWay}" FontSize="12"
+                                       VerticalAlignment="Center" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                        </Grid>
+                    </RadioButton>
+                    <RadioButton x:Name="NavEdited" GroupName="Nav" Style="{StaticResource SidebarItemStyle}" Checked="Nav_Checked">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="{l:T Text='已编辑'}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind Vm.EditedCountText, Mode=OneWay}" FontSize="12"
+                                       VerticalAlignment="Center" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                        </Grid>
+                    </RadioButton>
+                    <RadioButton x:Name="NavScreenshots" GroupName="Nav" Style="{StaticResource SidebarItemStyle}" Checked="Nav_Checked"
+                                 ToolTipService.ToolTip="{l:T Text='无相机信息，且文件名或尺寸类似屏幕截图 / 屏幕录制的照片和视频'}">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="{l:T Text='屏幕截图'}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind Vm.ScreenshotCountText, Mode=OneWay}" FontSize="12"
+                                       VerticalAlignment="Center" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                        </Grid>
+                    </RadioButton>
+                    <!-- 重复项：后台分析找到重复时才出现，数字是组数 -->
+                    <RadioButton x:Name="NavDuplicates" GroupName="Nav" Style="{StaticResource SidebarItemStyle}" Checked="Nav_Checked"
+                                 Visibility="{x:Bind Vm.HasDuplicates, Mode=OneWay}"
+                                 ToolTipService.ToolTip="{l:T Text='完全相同、不同版本和相似的照片'}">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="{l:T Text='重复项'}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind Vm.DuplicateCountText, Mode=OneWay}" FontSize="12"
+                                       VerticalAlignment="Center" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                        </Grid>
+                    </RadioButton>
+                    <!-- 用户相簿：由代码按 Vm.Albums 生成（右键：重命名 / 删除） -->
+                    <StackPanel x:Name="AlbumNavList" Spacing="2" />
+                    <Button x:Name="NewAlbumButton" Click="NewAlbum_Click" HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left" Background="Transparent" BorderThickness="0"
+                            CornerRadius="8" Padding="10,8" MinHeight="36"
+                            Foreground="{ThemeResource AppTextSecondaryBrush}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <FontIcon Glyph="&#xE710;" FontSize="12" />
+                            <TextBlock Text="{l:T Text='新建相簿'}" FontSize="14" />
+                        </StackPanel>
+                    </Button>
+
+                    <TextBlock Text="{l:T Text='其他'}" FontSize="12" Foreground="{ThemeResource AppTextSecondaryBrush}" Margin="10,14,0,6" />
+                    <RadioButton x:Name="NavTrash" GroupName="Nav" Style="{StaticResource SidebarItemStyle}" Checked="Nav_Checked"
+                                 ToolTipService.ToolTip="{l:T Text='删除的照片在此保留 30 天，之后移到 Windows 回收站'}">
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                            <TextBlock Grid.Column="1" Text="{l:T Text='最近删除'}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="2" Text="{x:Bind Vm.TrashCountText, Mode=OneWay}" FontSize="12"
+                                       VerticalAlignment="Center" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                        </Grid>
+                    </RadioButton>
+                    <!-- 私密相册（docs/design/private-album.md）：不显示张数（上锁时也不透露有多少） -->
+                    <RadioButton x:Name="NavPrivate" GroupName="Nav" Style="{StaticResource SidebarItemStyle}" Checked="Nav_Checked"
+                                 ToolTipService.ToolTip="{l:T Text='加密保存的照片，需主密码才能打开'}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <FontIcon Glyph="&#xE72E;" FontSize="14" />
+                            <TextBlock Text="{l:T Text='私密相册'}" />
+                        </StackPanel>
+                    </RadioButton>
+                    <!-- 备份（docs/design/backup.md）：正在备份时右边是百分比，暂停时「已暂停」 -->
+                    <RadioButton x:Name="NavBackup" GroupName="Nav" Style="{StaticResource SidebarItemStyle}" Checked="Nav_Checked"
+                                 ToolTipService.ToolTip="{l:T Text='将照片打包备份到另一块硬盘、U 盘或网盘的同步文件夹'}">
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <FontIcon Glyph="&#xE8F7;" FontSize="14" />
+                                <TextBlock Text="{l:T Text='备份'}" />
+                            </StackPanel>
+                            <TextBlock Text="{x:Bind Vm.BackupSidebarText, Mode=OneWay}" HorizontalAlignment="Right" FontSize="12"
+                                       VerticalAlignment="Center" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                        </Grid>
+                    </RadioButton>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- 底部：设备卡片（插上手机时出现，见 Import/DeviceMonitor）+ 设置 -->
+            <StackPanel Grid.Row="2" Spacing="12">
+                <Border Visibility="{x:Bind Import.CardVisible, Mode=OneWay}" CornerRadius="10" Padding="12,10"
+                        Background="{ThemeResource AppDeviceCardBackgroundBrush}"
+                        BorderBrush="{ThemeResource AppDeviceCardBorderBrush}" BorderThickness="1">
+                    <StackPanel Spacing="6">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE8EA;" FontSize="14" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                            <TextBlock Text="{x:Bind Import.CardTitle, Mode=OneWay}" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="{ThemeResource AppTextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <TextBlock Text="{x:Bind Import.CardText, Mode=OneWay}" FontSize="12" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                        <ProgressBar Visibility="{x:Bind Import.CardBusy, Mode=OneWay}"
+                                     IsIndeterminate="{x:Bind Import.CardIndeterminate, Mode=OneWay}"
+                                     Value="{x:Bind Import.CardPercent, Mode=OneWay}" Maximum="100" />
+                        <Button Content="{l:T Text='查看并导入'}" Click="Import_Click" HorizontalAlignment="Stretch"
+                                Style="{StaticResource AccentButtonStyle}" Margin="0,2,0,0" />
+                    </StackPanel>
+                </Border>
+                <RadioButton x:Name="NavSettings" GroupName="Nav" Style="{StaticResource SidebarItemStyle}" Checked="Nav_Checked">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <FontIcon Glyph="&#xE713;" FontSize="16" />
+                        <TextBlock Text="{l:T Text='设置'}" />
+                    </StackPanel>
+                </RadioButton>
+            </StackPanel>
+        </Grid>
+
+        <!-- 主区域 -->
+        <Grid x:Name="ContentHost" Grid.Column="1" Background="{ThemeResource AppWindowBackgroundBrush}">
+            <!-- 图库 / 智能相簿：首页只放照片，扫描信息只剩右上角一行 -->
+            <Grid x:Name="LibraryArea">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <StackPanel>
+                <!-- 操作结果（立即删除了几项之类） -->
+                <InfoBar x:Name="ResultBar" Severity="Informational" IsClosable="True" Margin="28,16,28,0" IsOpen="False" />
+
+                <!-- LocalSend 接收中（docs/design/localsend.md） -->
+                <InfoBar x:Name="LocalSendBar" Severity="Informational" IsClosable="False" Margin="28,16,28,0" IsOpen="False">
+                    <InfoBar.ActionButton>
+                        <Button Content="{l:T Text='停止'}" Click="LocalSendStop_Click" />
+                    </InfoBar.ActionButton>
+                    <InfoBar.Content>
+                        <ProgressBar x:Name="LocalSendProgressBar" Maximum="100" Margin="0,0,0,12" />
+                    </InfoBar.Content>
+                </InfoBar>
+
+                <!-- 正在移到私密相册（docs/design/private-album.md） -->
+                <InfoBar x:Name="VaultMoveBar" Severity="Informational" IsClosable="False" Margin="28,16,28,0" IsOpen="False">
+                    <InfoBar.ActionButton>
+                        <Button Content="{l:T Text='停止'}" Click="VaultMoveStop_Click" />
+                    </InfoBar.ActionButton>
+                    <InfoBar.Content>
+                        <ProgressBar x:Name="VaultMoveProgress" Maximum="100" Margin="0,0,0,12" />
+                    </InfoBar.Content>
+                </InfoBar>
+
+                <!-- 缺 HEIC 解码器时的提示 -->
+                <InfoBar Severity="Warning" IsClosable="False" Margin="28,16,28,0"
+                         IsOpen="{x:Bind Vm.ShowHeifWarning, Mode=OneWay}"
+                         Title="{x:Bind Vm.HeifWarningTitle, Mode=OneWay}"
+                         Message="{x:Bind Vm.HeifWarningMessage, Mode=OneWay}">
+                    <InfoBar.ActionButton>
+                        <Button Content="{l:T Text='在 Microsoft Store 中获取'}" Click="GetHeifCodec_Click" />
+                    </InfoBar.ActionButton>
+                    <InfoBar.Content>
+                        <Button Content="{l:T Text='重新检测'}" Click="RecheckHeif_Click" Margin="0,0,0,12" />
+                    </InfoBar.Content>
+                </InfoBar>
+
+                <!-- 缺 RAW 解码器时的提示（docs/design/raw.md） -->
+                <InfoBar Severity="Warning" IsClosable="False" Margin="28,16,28,0"
+                         IsOpen="{x:Bind Vm.ShowRawWarning, Mode=OneWay}"
+                         Title="{x:Bind Vm.RawWarningTitle, Mode=OneWay}"
+                         Message="{l:T Text='相机 RAW（CR2、CR3、NEF、ARW、RAF……）需使用 Microsoft Store 中免费的「RAW 图像扩展」解码。安装后请点击「重新检测」。'}">
+                    <InfoBar.ActionButton>
+                        <Button Content="{l:T Text='在 Microsoft Store 中获取'}" Click="GetRawCodec_Click" />
+                    </InfoBar.ActionButton>
+                    <InfoBar.Content>
+                        <Button Content="{l:T Text='重新检测'}" Click="RecheckRaw_Click" Margin="0,0,0,12" />
+                    </InfoBar.Content>
+                </InfoBar>
+                </StackPanel>
+
+                <!-- 标题区：大标题随视图 / 滚动位置变化；右侧是状态行 -->
+                <Grid Grid.Row="1" Padding="28,24,28,0" ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 多选时：已选几项 + 操作；最近删除：全部恢复 / 全部删除 -->
+                    <StackPanel x:Name="SelectionBar" Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                                VerticalAlignment="Bottom" Visibility="Collapsed">
+                        <TextBlock x:Name="SelectionText" VerticalAlignment="Center" FontSize="13" Margin="0,0,4,0"
+                                   Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                        <Button x:Name="SelAlbumButton" ToolTipService.ToolTip="{l:T Text='添加到相簿'}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE8F4;" FontSize="14" />
+                                <TextBlock Text="{l:T Text='添加到相簿'}" />
+                            </StackPanel>
+                            <Button.Flyout>
+                                <MenuFlyout x:Name="SelAlbumMenu" Opening="SelAlbumMenu_Opening" />
+                            </Button.Flyout>
+                        </Button>
+                        <Button x:Name="SelAdjustButton" ToolTipService.ToolTip="{l:T Text='调整日期、位置，复制 / 粘贴编辑'}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE787;" FontSize="14" />
+                                <TextBlock Text="{l:T Text='调整'}" />
+                            </StackPanel>
+                            <Button.Flyout>
+                                <MenuFlyout x:Name="SelAdjustMenu" Opening="SelAdjustMenu_Opening" />
+                            </Button.Flyout>
+                        </Button>
+                        <Button x:Name="SelExportButton" Click="SelExport_Click" ToolTipService.ToolTip="{l:T Text='导出为 JPEG（可缩小尺寸、移除位置信息等）'}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xEDE1;" FontSize="14" />
+                                <TextBlock Text="{l:T Text='导出'}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="SelPlayButton" Click="SelPlay_Click" ToolTipService.ToolTip="{l:T Text='播放所选照片'}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE768;" FontSize="14" />
+                                <TextBlock Text="{l:T Text='播放'}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="SelCompareButton" Click="SelCompare_Click" ToolTipService.ToolTip="{l:T Text='并排对比所选的 2–4 张照片 (C)'}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE8A9;" FontSize="14" />
+                                <TextBlock Text="{l:T Text='对比'}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="SelCardButton" Click="SelCard_Click" ToolTipService.ToolTip="{l:T Text='用所选的 1–3 张照片制作贺卡'}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE8C3;" FontSize="14" />
+                                <TextBlock Text="{l:T Text='制作贺卡'}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="SelShareButton" Click="SelShare_Click" ToolTipService.ToolTip="{l:T Text='分享（默认移除位置信息）'}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE72D;" FontSize="14" />
+                                <TextBlock Text="{l:T Text='分享'}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="SelVaultButton" Click="SelVault_Click" ToolTipService.ToolTip="{l:T Text='加密保存并删除原文件'}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE72E;" FontSize="14" />
+                                <TextBlock Text="{l:T Text='移到私密相册'}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="SelRemoveFromAlbumButton" Content="{l:T Text='从相簿移除'}" Click="SelRemoveFromAlbum_Click" />
+                        <!-- 一个人的照片：选中的这几张里没有他 / 她（docs/design/people-pets.md 第 2 节） -->
+                        <Button x:Name="SelNotPersonButton" Click="SelNotPerson_Click" Visibility="Collapsed"
+                                ToolTipService.ToolTip="{l:T Text='从此人物中移除所选照片，今后也不再自动归入'}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE8F8;" FontSize="14" />
+                                <TextBlock x:Name="SelNotPersonText" Text="{l:T Text='这不是他 / 她'}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="SelRestoreButton" Content="{l:T Text='恢复'}" Click="SelRestore_Click" />
+                        <Button x:Name="SelDeleteButton" Click="SelDelete_Click" ToolTipService.ToolTip="{l:T Text='删除 (Delete)'}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                                <TextBlock Text="{l:T Text='删除'}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <!-- 放映现在看的这一组（docs/design/slideshow.md） -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
+                        <!-- 一个人的照片：起名字、合并到…、藏起来（docs/design/people-pets.md 第 2 节） -->
+                        <StackPanel x:Name="PersonBar" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
+                            <!-- 这个人有回忆时才有（docs/design/person-memories.md 第 5 节） -->
+                            <Button x:Name="PersonMemoryButton" Click="PersonMemory_Click" Visibility="Collapsed"
+                                    ToolTipService.ToolTip="{l:T Text='挑选数十张拍摄效果好的照片，配乐播放'}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE786;" FontSize="14" />
+                                    <TextBlock Text="{l:T Text='播放回忆'}" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="PersonNameButton" Click="PersonName_Click">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE8AC;" FontSize="14" />
+                                    <TextBlock x:Name="PersonNameButtonText" Text="{l:T Text='命名'}" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="PersonSuggestButton" Click="PersonSuggest_Click" Visibility="Collapsed"
+                                    ToolTipService.ToolTip="{l:T Text='未归入此组但相似的照片，逐张确认'}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE8FB;" FontSize="14" />
+                                    <TextBlock x:Name="PersonSuggestText" />
+                                </StackPanel>
+                            </Button>
+                            <Button ToolTipService.ToolTip="{l:T Text='更多'}">
+                                <FontIcon Glyph="&#xE712;" FontSize="14" />
+                                <Button.Flyout>
+                                    <MenuFlyout x:Name="PersonMoreMenu" />
+                                </Button.Flyout>
+                            </Button>
+                        </StackPanel>
+                        <!-- 回忆的「看全部照片」：只看精选的那些（docs/design/memories.md 第 2 节） -->
+                        <ToggleButton x:Name="MemoryPicksToggle" Content="{l:T Text='仅显示精选'}" Visibility="Collapsed"
+                                      Click="MemoryPicksToggle_Click" ToolTipService.ToolTip="{l:T Text='仅显示播放时使用的照片'}" />
+                        <Button x:Name="PlayButton" Click="Play_Click" Visibility="Collapsed"
+                                ToolTipService.ToolTip="{l:T Text='幻灯片播放（按 Esc 退出）'}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE768;" FontSize="14" />
+                                <TextBlock Text="{l:T Text='播放'}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel x:Name="TrashBar" Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                                VerticalAlignment="Bottom" Visibility="Collapsed">
+                        <!-- 排序：拍摄日期 / 删除日期 + 新的在前 / 旧的在前（记在设置里） -->
+                        <DropDownButton x:Name="TrashSortButton" ToolTipService.ToolTip="{l:T Text='排序'}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE8CB;" FontSize="14" />
+                                <TextBlock x:Name="TrashSortText" Text="{l:T Text='拍摄日期'}" />
+                            </StackPanel>
+                            <DropDownButton.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <RadioMenuFlyoutItem x:Name="TrashSortTaken" Text="{l:T Text='拍摄日期'}" GroupName="TrashSortKey" Click="TrashSort_Click" />
+                                    <RadioMenuFlyoutItem x:Name="TrashSortTrashed" Text="{l:T Text='删除日期'}" GroupName="TrashSortKey" Click="TrashSort_Click" />
+                                    <MenuFlyoutSeparator />
+                                    <RadioMenuFlyoutItem x:Name="TrashSortDesc" Text="{l:T Text='从新到旧'}" GroupName="TrashSortOrder" Click="TrashSort_Click" />
+                                    <RadioMenuFlyoutItem x:Name="TrashSortAsc" Text="{l:T Text='从旧到新'}" GroupName="TrashSortOrder" Click="TrashSort_Click" />
+                                </MenuFlyout>
+                            </DropDownButton.Flyout>
+                        </DropDownButton>
+                        <Button Content="{l:T Text='全部恢复'}" Click="RestoreAll_Click" />
+                        <Button x:Name="DeleteAllButton" Content="{l:T Text='全部删除'}">
+                            <Button.Flyout>
+                                <Flyout x:Name="DeleteAllFlyout">
+                                    <StackPanel Spacing="10" MaxWidth="300">
+                                        <TextBlock Text="{l:T Text='是否立即删除「最近删除」中的全部项目？'}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="{l:T Text='文件将移至 Windows 回收站，SmartPhoto 中的收藏、编辑和相簿记录将一并删除。'}"
+                                                   TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                                        <Button Content="{l:T Text='全部删除'}" Click="DeleteAllConfirm_Click" Style="{StaticResource AccentButtonStyle}" />
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel>
+                        <!-- 从地图点进来的一组照片：回到地图（回到刚才看的位置） -->
+                        <HyperlinkButton x:Name="BackToMapButton" Click="BackToMap_Click" Visibility="Collapsed"
+                                         Padding="0" Margin="0,0,0,4" FontSize="13">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE72B;" FontSize="12" />
+                                <TextBlock x:Name="BackLinkText" Text="{l:T Text='地图'}" />
+                            </StackPanel>
+                        </HyperlinkButton>
+                        <TextBlock x:Name="HeaderTitle" Text="{l:T Text='图库'}" FontSize="28" FontWeight="Bold"
+                                   Foreground="{ThemeResource AppTextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="HeaderSubtitle" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" MaxLines="2"
+                                   Foreground="{ThemeResource AppTextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Bottom" Spacing="4" MinWidth="160">
+                        <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                            <FontIcon Glyph="&#xE895;" FontSize="12" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                            <TextBlock Text="{x:Bind Vm.StatusLine, Mode=OneWay}" FontSize="12"
+                                       Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                        </StackPanel>
+                        <ProgressBar Visibility="{x:Bind Vm.IsScanning, Mode=OneWay}"
+                                     IsIndeterminate="{x:Bind local:MainWindow.IsUnknown(Vm.ScanPercent), Mode=OneWay}"
+                                     Value="{x:Bind local:MainWindow.OrZero(Vm.ScanPercent), Mode=OneWay}" />
+                    </StackPanel>
+                </Grid>
+
+                <timeline:TimelineView x:Name="TimelineView" Grid.Row="2" />
+            </Grid>
+
+            <!-- 设置：照片文件夹 / 诊断 / 索引列表 -->
+            <views:SettingsView x:Name="SettingsPage" Visibility="Collapsed" />
+
+            <!-- 从手机导入 -->
+            <views:ImportPage x:Name="ImportPageView" Visibility="Collapsed" />
+
+            <!-- 重复项 -->
+            <views:DuplicatesPage x:Name="DuplicatesPageView" Visibility="Collapsed" />
+
+            <!-- 地图 -->
+            <views:MapPage x:Name="MapPageView" Visibility="Collapsed" />
+
+            <!-- 按时间补位置（从地图页顶部进来，docs/design/date-location.md 3.5） -->
+            <views:LocationSuggestPage x:Name="LocationSuggestPageView" Visibility="Collapsed" />
+
+            <!-- 私密相册 -->
+            <views:VaultPage x:Name="VaultPageView" Visibility="Collapsed" />
+
+            <!-- 精选回忆（docs/design/memories.md） -->
+            <views:MemoriesPage x:Name="MemoriesPageView" Visibility="Collapsed" />
+
+            <!-- 人物与宠物（docs/design/people-pets.md） -->
+            <views:PeoplePage x:Name="PeoplePageView" Visibility="Collapsed" />
+
+            <!-- 照片备份（docs/design/backup.md） -->
+            <views:BackupPage x:Name="BackupPageView" Visibility="Collapsed" />
+
+            <!-- 回忆导出视频「在后台继续」以后的进度和结果（docs/design/memory-export.md）：浮在哪一页上都看得到 -->
+            <InfoBar x:Name="VideoBar" IsOpen="False" VerticalAlignment="Top" HorizontalAlignment="Center" MinWidth="420" MaxWidth="720"
+                     Margin="24,12,24,0" Background="{ThemeResource SolidBackgroundFillColorTertiaryBrush}" />
+        </Grid>
+    </Grid>
+
+    <!-- 大图查看：盖在标题栏以下的整个窗口上 -->
+    <viewer:PhotoViewer x:Name="Viewer" Grid.Row="1" Visibility="Collapsed" />
+
+    <!-- 调整位置（docs/design/date-location.md 3.4）：盖在大图上面也行 -->
+    <controls:LocationPicker x:Name="LocationPanel" Grid.Row="1" Visibility="Collapsed" />
+
+    <!-- 对比视图（docs/design/compare.md）：2–4 张并排，盖在标题栏以下的整个窗口上 -->
+    <compare:CompareView x:Name="Compare" Grid.Row="1" Visibility="Collapsed" />
+
+    <!-- 贺卡编辑器（docs/design/greeting-cards.md）：盖在标题栏以下的整个窗口上 -->
+    <cards:CardEditor x:Name="Cards" Grid.Row="1" Visibility="Collapsed" />
+
+    <!-- 幻灯片放映（docs/design/slideshow.md）：盖住整个窗口（全屏时标题栏也没了） -->
+    <slideshow:SlideshowView x:Name="Slideshow" Grid.Row="0" Grid.RowSpan="2" />
+
+    <!-- 第一次打开的向导（docs/design/i18n-setup-wizard.md 第 2 节）：盖住除了标题栏以外的整个窗口 -->
+    <views:SetupWizard x:Name="Setup" Grid.Row="1" Visibility="Collapsed" />
+    </Grid>
+</Window>

@@ -1,0 +1,123 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- 重复项（式样书 docs/design/duplicates.md 第 2 节） -->
+<UserControl
+    x:Class="SmartPhoto.Views.DuplicatesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:SmartPhoto.Localization"
+    xmlns:vm="using:SmartPhoto.ViewModels"
+    xmlns:views="using:SmartPhoto.Views">
+
+    <Grid Padding="28,24,28,0" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- 标题 + 合并全部 -->
+        <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="{l:T Text='重复项'}" FontSize="28" FontWeight="Bold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                <TextBlock Text="{x:Bind Vm.Subtitle, Mode=OneWay}" FontSize="13" Margin="0,4,0,0"
+                           Foreground="{ThemeResource AppTextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <Button Grid.Column="1" VerticalAlignment="Bottom" Content="{x:Bind Vm.MergeAllText, Mode=OneWay}"
+                    IsEnabled="{x:Bind Vm.CanMergeAll, Mode=OneWay}" Click="MergeAll_Click"
+                    Style="{StaticResource AccentButtonStyle}"
+                    ToolTipService.ToolTip="{l:T Text='仅合并「完全相同」的组：合并前逐字节确认，勾选的照片移至「最近删除」'}" />
+        </Grid>
+
+        <!-- 分类标签 -->
+        <SelectorBar x:Name="Tabs" Grid.Row="1" SelectionChanged="Tabs_SelectionChanged" Margin="-8,0,0,0">
+            <SelectorBarItem x:Name="TabAll" Text="{x:Bind Vm.AllText, Mode=OneWay}" IsSelected="True" />
+            <SelectorBarItem x:Name="TabIdentical" Text="{x:Bind Vm.IdenticalText, Mode=OneWay}" />
+            <SelectorBarItem x:Name="TabVersion" Text="{x:Bind Vm.VersionText, Mode=OneWay}" />
+            <SelectorBarItem x:Name="TabSimilar" Text="{x:Bind Vm.SimilarText, Mode=OneWay}" />
+        </SelectorBar>
+
+        <!-- 结果 / 新结果 / 进行中 -->
+        <StackPanel Grid.Row="2" Spacing="8">
+            <InfoBar x:Name="ResultBar" Severity="Informational" IsClosable="True" IsOpen="False">
+                <InfoBar.ActionButton>
+                    <Button x:Name="UndoButton" Content="{l:T Text='撤销'}" Click="Undo_Click" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+            <InfoBar Severity="Informational" IsClosable="False" IsOpen="{x:Bind Vm.HasNewResults, Mode=OneWay}"
+                     Message="{l:T Text='后台分析有新结果。'}">
+                <InfoBar.ActionButton>
+                    <Button Content="{l:T Text='刷新'}" Click="Refresh_Click" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+            <Grid Visibility="{x:Bind Vm.IsBusy, Mode=OneWay}" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="4" VerticalAlignment="Center">
+                    <TextBlock Text="{x:Bind Vm.BusyText, Mode=OneWay}" FontSize="13" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                    <ProgressBar Value="{x:Bind Vm.BusyPercent, Mode=OneWay}" Maximum="100" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="{l:T Text='取消'}" Click="CancelBusy_Click" />
+            </Grid>
+        </StackPanel>
+
+        <!-- 组列表（虚拟化：几千组也不卡） -->
+        <ListView x:Name="GroupList" Grid.Row="3" ItemsSource="{x:Bind Vm.Items}" SelectionMode="None"
+                  Margin="-12,0,-28,0" Padding="0,0,16,24">
+            <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="Padding" Value="12,0,12,0" />
+                </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="vm:DuplicateGroupItem">
+                    <StackPanel Spacing="10" Padding="0,14,0,14" BorderThickness="0,0,0,1"
+                                BorderBrush="{ThemeResource AppDividerBrush}">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Bind Title}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
+                                       Foreground="{ThemeResource AppTextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind Hint, Mode=OneWay}" FontSize="12" VerticalAlignment="Center"
+                                       Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                            <Button Grid.Column="2" Content="{l:T Text='对比'}" Click="Compare_Click"
+                                    Visibility="{x:Bind CanCompare}"
+                                    ToolTipService.ToolTip="{l:T Text='并排对比此组照片，同步放大查看细节'}" />
+                            <Button Grid.Column="3" Content="{l:T Text='不是重复'}" Click="Ignore_Click"
+                                    ToolTipService.ToolTip="{l:T Text='这些照片不是重复项：以后不再归为同一组'}" />
+                            <Button Grid.Column="4" Content="{x:Bind MergeText, Mode=OneWay}" Click="Merge_Click"
+                                    IsEnabled="{x:Bind CanMerge, Mode=OneWay}"
+                                    ToolTipService.ToolTip="{l:T Text='勾选的照片移至「最近删除」（30 天内可恢复），收藏和相簿转移到保留的照片'}" />
+                        </Grid>
+                        <ItemsRepeater ItemsSource="{x:Bind Members}">
+                            <ItemsRepeater.Layout>
+                                <UniformGridLayout MinItemWidth="160" MinColumnSpacing="10" MinRowSpacing="12" />
+                            </ItemsRepeater.Layout>
+                            <ItemsRepeater.ItemTemplate>
+                                <DataTemplate x:DataType="vm:DuplicateMemberItem">
+                                    <views:DuplicateCard Item="{x:Bind}" Invoked="Card_Invoked" />
+                                </DataTemplate>
+                            </ItemsRepeater.ItemTemplate>
+                        </ItemsRepeater>
+                    </StackPanel>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+
+        <TextBlock Grid.Row="3" Text="{x:Bind Vm.EmptyText, Mode=OneWay}" Visibility="{x:Bind Vm.IsEmpty, Mode=OneWay}"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14"
+                   Foreground="{ThemeResource AppTextSecondaryBrush}" />
+    </Grid>
+</UserControl>

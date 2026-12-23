@@ -1,0 +1,20 @@
+{
+  // 宛名面「标准竖排」（docs/design/card-address.md 第 3 节）。单位毫米，原点在宛名面左上角（竖放，邮票在左上）。
+  // 邮编格子：日本郵便公开的只有收件人格子「上端 12.0 mm、右端 8.0 mm」；格子大小、间距和寄件人格子是草案，
+  // 量过真明信片后改这里（tools/cards/postal_sample.py 出 A4 对照样张）。
+  "id": "standard-vertical",
+  "name": { "ja": "標準（縦書き）", "zh": "标准（竖排）" },
+  "zip": { "top": 12.0, "width": 5.7, "height": 8.0, "x": [44.0, 51.0, 58.0, 65.8, 72.6, 79.4, 86.2], "digitPt": 15 },
+  "senderZip": { "top": 128.0, "width": 4.0, "height": 6.0, "x": [6.0, 10.0, 14.0, 18.7, 22.7, 26.7, 30.7], "digitPt": 10 },
+  // 收件人地址：右边，从右往左一列一列；公司名、部门排在地址左边
+  "address": { "rect": [68, 26, 24, 96], "minPt": 8, "maxPt": 16 },
+  // 收件人姓名：正中间，连名的人并排
+  "recipient": { "rect": [34, 30, 32, 96], "minPt": 14, "maxPt": 30 },
+  // 寄件人：左下
+  "senderAddress": { "rect": [17, 66, 15, 58], "minPt": 6, "maxPt": 10 },
+  "senderName": { "rect": [5, 66, 12, 58], "minPt": 8, "maxPt": 14 },
+  // 邮票位置（只在预览里画个虚框）
+  "stamp": [5, 5, 22, 27],
+  "digitFont": "Arial",
+  "guideColor": "#E03C3C"
+}

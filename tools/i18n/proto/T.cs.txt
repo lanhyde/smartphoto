@@ -1,0 +1,11 @@
+using Microsoft.UI.Xaml.Markup;
+
+namespace SmartPhoto.Localization;
+
+/// <summary>第 0 步原型：XAML 里的 <c>{l:T Text='还没有照片'}</c>。</summary>
+[MarkupExtensionReturnType(ReturnType = typeof(string))]
+public sealed partial class T : MarkupExtension
+{
+    public string Text { get; set; } = "";
+    protected override object ProvideValue() => Core.Localization.Loc.L(Text);
+}

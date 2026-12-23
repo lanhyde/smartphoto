@@ -1,0 +1,7 @@
+# 地名：看内容匹配会不会混进别处的照片（和照片的 GPS 对照）
+东京|東京|Tokyo
+京都|京都|Kyoto
+大阪|大阪|Osaka
+北海道|北海道|Hokkaido
+上海|上海|Shanghai
+成都|成都|Chengdu

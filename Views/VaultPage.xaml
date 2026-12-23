@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 私密相册（式样书 docs/design/private-album.md）：还没设置 / 上锁 / 打开（网格）三种状态，大图盖在上面 -->
+<UserControl
+    x:Class="SmartPhoto.Views.VaultPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:SmartPhoto.Localization"
+    xmlns:views="using:SmartPhoto.Views">
+
+    <Grid x:Name="PageRoot" PreviewKeyDown="PageRoot_PreviewKeyDown">
+
+        <!-- 1. 还没设置 -->
+        <ScrollViewer x:Name="IntroPanel" Visibility="Collapsed" HorizontalScrollMode="Disabled">
+            <StackPanel MaxWidth="560" Margin="28,56,28,28" Spacing="16" HorizontalAlignment="Center">
+                <FontIcon Glyph="&#xE72E;" FontSize="40" HorizontalAlignment="Left" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                <TextBlock Text="{l:T Text='私密相册'}" FontSize="28" FontWeight="Bold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                <TextBlock TextWrapping="Wrap" FontSize="14" Foreground="{ThemeResource AppTextPrimaryBrush}"
+                           Text="{l:T Text='移入的照片将加密保存，只有 SmartPhoto 配合您的主密码才能打开。原文件在加密并校验后将直接删除（不进入回收站），并且不再出现在时间线、搜索和地图中。'}" />
+                <TextBlock x:Name="IntroMissingText" Visibility="Collapsed" TextWrapping="Wrap" FontSize="13" Foreground="IndianRed" />
+                <Border CornerRadius="10" Padding="16,14" BorderThickness="1"
+                        BorderBrush="{ThemeResource AppDividerBrush}" Background="{ThemeResource AppInputBackgroundBrush}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="{l:T Text='可防范'}" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                        <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                                   Text="{l:T Text='· 本机的其他用户&#10;· 硬盘或电脑被盗&#10;· 云盘中的备份被他人查看'}" />
+                        <TextBlock Text="{l:T Text='防不住'}" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" Margin="0,4,0,0" />
+                        <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                                   Text="{l:T Text='· 私密相册解锁期间以您的身份运行的恶意软件&#10;· 移入之前已被其他程序获取的副本（资源管理器缩略图、云盘、备份软件）&#10;· 固态硬盘上已删除的文件可能仍可通过专业工具恢复'}" />
+                    </StackPanel>
+                </Border>
+                <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                           Text="{l:T Text='设置时将生成恢复密钥。如果忘记主密码且没有恢复密钥，照片将永远无法打开。'}" />
+                <Button Content="{l:T Text='设置私密相册'}" Style="{StaticResource AccentButtonStyle}" Click="SetUp_Click" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- 2. 上锁 -->
+        <StackPanel x:Name="LockedPanel" Visibility="Collapsed" Width="340" HorizontalAlignment="Center"
+                    VerticalAlignment="Center" Spacing="12" Margin="0,0,0,60">
+            <FontIcon Glyph="&#xE72E;" FontSize="40" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+            <TextBlock Text="{l:T Text='私密相册已上锁'}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center"
+                       Foreground="{ThemeResource AppTextPrimaryBrush}" />
+            <PasswordBox x:Name="PasswordInput" PlaceholderText="{l:T Text='主密码'}" KeyDown="PasswordInput_KeyDown"
+                         PasswordChanged="PasswordInput_PasswordChanged" Margin="0,8,0,0" />
+            <TextBlock x:Name="UnlockError" Visibility="Collapsed" TextWrapping="Wrap" FontSize="12" Foreground="IndianRed" />
+            <Grid>
+                <Button x:Name="UnlockButton" Content="{l:T Text='解锁'}" Style="{StaticResource AccentButtonStyle}"
+                        HorizontalAlignment="Stretch" Click="Unlock_Click" IsEnabled="False" />
+                <ProgressRing x:Name="UnlockRing" IsActive="False" Width="18" Height="18" HorizontalAlignment="Right" Margin="0,0,10,0" />
+            </Grid>
+            <Button x:Name="HelloButton" HorizontalAlignment="Stretch" Click="Hello_Click" Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xEB68;" FontSize="14" />
+                    <TextBlock Text="{l:T Text='使用 Windows Hello'}" />
+                </StackPanel>
+            </Button>
+            <HyperlinkButton Content="{l:T Text='忘记密码？用恢复密钥'}" HorizontalAlignment="Center" Click="Recovery_Click" />
+            <TextBlock x:Name="LockedFolderText" TextWrapping="Wrap" FontSize="12" HorizontalAlignment="Center" TextAlignment="Center"
+                       Foreground="{ThemeResource AppTextSecondaryBrush}" />
+        </StackPanel>
+
+        <!-- 3. 打开 -->
+        <Grid x:Name="OpenPanel" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <StackPanel>
+                <InfoBar x:Name="PageResultBar" Severity="Informational" IsClosable="True" Margin="28,16,28,0" IsOpen="False" />
+                <InfoBar x:Name="PageProgressBar" Severity="Informational" IsClosable="False" Margin="28,16,28,0" IsOpen="False">
+                    <InfoBar.ActionButton>
+                        <Button Content="{l:T Text='停止'}" Click="StopMove_Click" />
+                    </InfoBar.ActionButton>
+                    <InfoBar.Content>
+                        <ProgressBar x:Name="PageProgress" Maximum="100" Margin="0,0,0,12" />
+                    </InfoBar.Content>
+                </InfoBar>
+            </StackPanel>
+
+            <Grid Grid.Row="1" Padding="28,24,28,12" ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="{l:T Text='私密相册'}" FontSize="28" FontWeight="Bold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                    <TextBlock x:Name="OpenSubtitle" FontSize="13" Margin="0,4,0,0" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
+                    <TextBlock x:Name="SelText" VerticalAlignment="Center" FontSize="13" Margin="0,0,4,0" Visibility="Collapsed"
+                               Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                    <Button x:Name="MoveOutButton" Click="MoveOut_Click" Visibility="Collapsed"
+                            ToolTipService.ToolTip="{l:T Text='解密到原文件夹，并重新放回图库'}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE785;" FontSize="14" />
+                            <TextBlock Text="{l:T Text='移出'}" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="DeleteButton" Click="Delete_Click" Visibility="Collapsed" ToolTipService.ToolTip="{l:T Text='永久删除，无法恢复'}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                            <TextBlock Text="{l:T Text='永久删除'}" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="SelectToggle" Content="{l:T Text='选择'}" Click="SelectToggle_Click" />
+                    <Button Click="Lock_Click" ToolTipService.ToolTip="{l:T Text='上锁（最小化或闲置 5 分钟后也会自动上锁）'}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE72E;" FontSize="14" />
+                            <TextBlock Text="{l:T Text='上锁'}" />
+                        </StackPanel>
+                    </Button>
+                    <Button ToolTipService.ToolTip="{l:T Text='更多'}">
+                        <FontIcon Glyph="&#xE712;" FontSize="14" />
+                        <Button.Flyout>
+                            <MenuFlyout x:Name="MoreMenu" Opening="MoreMenu_Opening">
+                                <MenuFlyoutItem Text="{l:T Text='更改主密码…'}" Click="ChangePassword_Click">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8D7;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem Text="{l:T Text='生成新的恢复密钥…'}" Click="NewRecoveryKey_Click">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE192;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <ToggleMenuFlyoutItem x:Name="HelloToggle" Text="{l:T Text='使用 Windows Hello 解锁'}" Click="HelloToggle_Click" />
+                                <MenuFlyoutSeparator />
+                                <MenuFlyoutItem Text="{l:T Text='打开保险库文件夹'}" Click="OpenFolder_Click">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE838;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <GridView x:Name="ItemsGrid" Grid.Row="2" Padding="24,0,24,24" SelectionMode="None" IsItemClickEnabled="True"
+                      ItemClick="ItemsGrid_ItemClick" SelectionChanged="ItemsGrid_SelectionChanged"
+                      ContainerContentChanging="ItemsGrid_ContainerContentChanging">
+                <GridView.ItemTemplate>
+                    <DataTemplate x:DataType="views:VaultGridItem">
+                        <Grid Width="168" Height="168" CornerRadius="6" Background="{ThemeResource AppInputBackgroundBrush}">
+                            <FontIcon Glyph="{x:Bind PlaceholderGlyph}" FontSize="28" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                            <Image Source="{x:Bind Thumbnail, Mode=OneWay}" Stretch="UniformToFill" />
+                            <Border Visibility="{x:Bind BadgeVisible}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                    Margin="6" Padding="6,2" CornerRadius="4" Background="#99000000">
+                                <TextBlock Text="{x:Bind BadgeText}" FontSize="11" Foreground="White" />
+                            </Border>
+                            <FontIcon Glyph="&#xEB52;" FontSize="14" Foreground="White" Visibility="{x:Bind FavoriteVisible}"
+                                      HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8" />
+                        </Grid>
+                    </DataTemplate>
+                </GridView.ItemTemplate>
+            </GridView>
+            <TextBlock x:Name="EmptyText" Grid.Row="2" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       TextWrapping="Wrap" TextAlignment="Center" MaxWidth="420" Margin="0,0,0,60" FontSize="14"
+                       Foreground="{ThemeResource AppTextSecondaryBrush}"
+                       Text="{l:T Text='暂无照片。在图库中点击「选择」，选中照片后点击「移到私密相册」。'}" />
+        </Grid>
+
+        <!-- 大图（始终深色）：只在内存里解密，不写临时文件 -->
+        <Grid x:Name="ViewerOverlay" Visibility="Collapsed" Background="Black" RequestedTheme="Dark" IsTabStop="True">
+            <Image x:Name="ViewerImage" Stretch="Uniform" />
+            <MediaPlayerElement x:Name="ViewerMedia" Visibility="Collapsed" AreTransportControlsEnabled="True" Stretch="Uniform" />
+            <ProgressRing x:Name="ViewerRing" IsActive="False" Width="40" Height="40" />
+            <TextBlock x:Name="ViewerError" Visibility="Collapsed" Foreground="White" FontSize="14" TextWrapping="Wrap"
+                       HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,40" />
+
+            <Grid VerticalAlignment="Top" Padding="12,10" ColumnSpacing="12" Background="#66000000">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Button Click="CloseViewer_Click" ToolTipService.ToolTip="{l:T Text='关闭 (Esc)'}" Background="Transparent" BorderThickness="0">
+                    <FontIcon Glyph="&#xE72B;" FontSize="16" />
+                </Button>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock x:Name="ViewerTitle" FontSize="14" FontWeight="SemiBold" Foreground="White" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="ViewerSubtitle" FontSize="12" Foreground="#CCFFFFFF" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                    <Button x:Name="ViewerLiveButton" Click="ViewerLive_Click" Visibility="Collapsed" ToolTipService.ToolTip="{l:T Text='播放实况'}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE768;" FontSize="14" />
+                            <TextBlock Text="{l:T Text='实况'}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="ViewerMoveOut_Click" ToolTipService.ToolTip="{l:T Text='解密到原文件夹，并重新放回图库'}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE785;" FontSize="14" />
+                            <TextBlock Text="{l:T Text='移出'}" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <Button x:Name="ViewerPrev" Click="ViewerPrev_Click" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12"
+                    Width="44" Height="64" Background="#44000000" BorderThickness="0" ToolTipService.ToolTip="{l:T Text='上一张 (←)'}">
+                <FontIcon Glyph="&#xE76B;" FontSize="18" />
+            </Button>
+            <Button x:Name="ViewerNext" Click="ViewerNext_Click" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12"
+                    Width="44" Height="64" Background="#44000000" BorderThickness="0" ToolTipService.ToolTip="{l:T Text='下一张 (→)'}">
+                <FontIcon Glyph="&#xE76C;" FontSize="18" />
+            </Button>
+        </Grid>
+    </Grid>
+</UserControl>

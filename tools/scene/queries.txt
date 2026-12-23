@@ -1,0 +1,41 @@
+# 中文|日文|英文。场景 / 物体搜索第 0 步的测试词。
+海边|海辺|beach
+猫|猫|cat
+狗|犬|dog
+生日蛋糕|誕生日ケーキ|birthday cake
+雪|雪|snow
+夜景|夜景|night view
+拉面|ラーメン|ramen
+寿司|寿司|sushi
+咖啡|コーヒー|coffee
+花|花|flowers
+樱花|桜|cherry blossoms
+红叶|紅葉|autumn leaves
+山|山|mountain
+日落|夕日|sunset
+烟花|花火|fireworks
+汽车|車|car
+电车|電車|train
+飞机|飛行機|airplane
+自行车|自転車|bicycle
+婴儿|赤ちゃん|baby
+孩子|子供|child
+自拍|自撮り|selfie
+合影|集合写真|group photo
+公园|公園|park
+游乐园|遊園地|amusement park
+寺庙|お寺|temple
+游泳池|プール|swimming pool
+圣诞树|クリスマスツリー|christmas tree
+玩具|おもちゃ|toy
+书|本|book
+电脑|パソコン|computer
+收据|レシート|receipt
+文件|書類|document
+东京塔|東京タワー|Tokyo Tower
+富士山|富士山|Mount Fuji
+穿红衣服的小孩|赤い服の子供|child in red clothes
+桌上的拉面|テーブルの上のラーメン|ramen on the table
+在沙滩上玩的孩子|砂浜で遊ぶ子供|kids playing on the beach
+东西|もの|thing
+照片|写真|photo

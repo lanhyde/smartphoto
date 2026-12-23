@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="SmartPhoto.Controls.Cards.AddressPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:SmartPhoto.Localization"
+    IsTabStop="False">
+
+    <!-- 宛名面的右栏（docs/design/card-address.md 第 2 节）：收件人列表（勾选的一起打印）、寄件人、选项 -->
+    <Grid RowSpacing="12" Padding="16,4,20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="120" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid ColumnSpacing="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="RecipientsTitle" Text="{l:T Text='收件人'}" VerticalAlignment="Center" Style="{StaticResource BodyStrongTextBlockStyle}" />
+            <Button x:Name="NewButton" Grid.Column="1" Click="New_Click" IsTabStop="False" ToolTipService.ToolTip="{l:T Text='新建收件人'}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon Glyph="&#xE710;" FontSize="12" />
+                    <TextBlock Text="{l:T Text='新建'}" />
+                </StackPanel>
+            </Button>
+            <Button x:Name="MoreButton" Grid.Column="2" IsTabStop="False" ToolTipService.ToolTip="{l:T Text='导入、导出'}">
+                <FontIcon Glyph="&#xE712;" FontSize="14" />
+                <Button.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                        <MenuFlyoutItem Text="{l:T Text='从 CSV 导入…'}" Click="Import_Click">
+                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8B5;" /></MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem x:Name="ExportItem" Text="{l:T Text='导出为 CSV…'}" Click="Export_Click">
+                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xEDE1;" /></MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                    </MenuFlyout>
+                </Button.Flyout>
+            </Button>
+        </Grid>
+
+        <Grid Grid.Row="1" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <CheckBox x:Name="CheckAll" MinWidth="0" IsThreeState="False" Click="CheckAll_Click" IsTabStop="False"
+                      ToolTipService.ToolTip="{l:T Text='全选 / 全不选（勾选的收件人将一并打印）'}" VerticalAlignment="Center" />
+            <TextBox x:Name="SearchBox" Grid.Column="1" PlaceholderText="{l:T Text='搜索姓名、地址'}" TextChanged="Search_TextChanged" />
+        </Grid>
+
+        <Grid Grid.Row="2">
+            <ListView x:Name="List" SelectionMode="Single" IsTabStop="False" SelectionChanged="List_SelectionChanged"
+                      DoubleTapped="List_DoubleTapped" />
+            <TextBlock x:Name="EmptyText" TextWrapping="Wrap" FontSize="12" Opacity="0.7" Margin="4,8,4,0" Visibility="Collapsed"
+                       Text="{l:T Text='暂无收件人。请点击「新建」添加，或从其他贺年卡软件、Excel 导出 CSV 后导入。'}" />
+        </Grid>
+
+        <StackPanel Grid.Row="3" Spacing="8">
+            <StackPanel x:Name="CurrentActions" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
+                <Button Click="Edit_Click" IsTabStop="False">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE70F;" FontSize="12" />
+                        <TextBlock Text="{l:T Text='编辑'}" />
+                    </StackPanel>
+                </Button>
+                <Button Click="Delete_Click" IsTabStop="False">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE74D;" FontSize="12" />
+                        <TextBlock Text="{l:T Text='删除'}" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+            <TextBlock x:Name="FitWarning" TextWrapping="Wrap" FontSize="12" Foreground="#FFFF9999" Visibility="Collapsed" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="4" Spacing="10">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{l:T Text='寄件人'}" VerticalAlignment="Center" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <Button Grid.Column="1" Click="EditSender_Click" IsTabStop="False" Content="{l:T Text='编辑'}" />
+            </Grid>
+            <TextBlock x:Name="SenderText" TextWrapping="Wrap" FontSize="12" Opacity="0.8" />
+            <ToggleSwitch x:Name="PrintSenderSwitch" OnContent="{l:T Text='打印寄件人'}" OffContent="{l:T Text='不打印寄件人（例如已写在正面）'}" Toggled="Options_Changed" IsTabStop="False" />
+            <ToggleSwitch x:Name="KanjiSwitch" OnContent="{l:T Text='地址中的数字使用汉字数字'}" OffContent="{l:T Text='数字保持原样（两位数横排）'}" Toggled="Options_Changed" IsTabStop="False" />
+            <ComboBox x:Name="FontBox" Header="{l:T Text='字体'}" SelectionChanged="Options_Changed" IsTabStop="False" MinWidth="160">
+                <ComboBoxItem Content="{l:T Text='游明朝'}" Tag="Yu Mincho" />
+                <ComboBoxItem Content="{l:T Text='游ゴシック'}" Tag="Yu Gothic" />
+            </ComboBox>
+            <!-- 打印位置微调（第 2 节）：打印机进纸偏多少就反着挪多少。系统打印对话框不告诉应用选了哪台打印机，所以这台电脑一份 -->
+            <TextBlock Text="{l:T Text='打印位置（明信片纸）'}" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,6,0,0" />
+            <TextBlock TextWrapping="Wrap" FontSize="12" Opacity="0.7"
+                       Text="{l:T Text='如打印位置有偏差，请向相反方向调整：每档 0.5 mm，最多 5 mm。在 A4 普通纸上试印时不调整。'}" />
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <NumberBox x:Name="OffsetXBox" Header="{l:T Text='左右 mm（+ 向右）'}" Minimum="-5" Maximum="5" SmallChange="0.5" LargeChange="1"
+                           SpinButtonPlacementMode="Compact" Value="0" ValueChanged="Offset_ValueChanged" />
+                <NumberBox x:Name="OffsetYBox" Grid.Column="1" Header="{l:T Text='上下 mm（+ 向下）'}" Minimum="-5" Maximum="5" SmallChange="0.5" LargeChange="1"
+                           SpinButtonPlacementMode="Compact" Value="0" ValueChanged="Offset_ValueChanged" />
+            </Grid>
+        </StackPanel>
+    </Grid>
+</UserControl>

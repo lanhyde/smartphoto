@@ -1,0 +1,30 @@
+{
+  "comment": "人物与宠物识别的模型（docs/design/people-pets.md 第 3、4 节、第 13 节第 0 步）。改了模型就改 version，后台会按新版本重做（photos.faces_state）。",
+  "version": 1,
+  "models": [
+    {
+      "id": "face-detector", "file": "face_detection_yunet_2026may.onnx", "name": "YuNet (2026may, dynamic input)",
+      "source": "https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet", "license": "MIT",
+      "sha256": "ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0", "size": 229738,
+      "input": "1x3xHxW BGR 0-255, H/W padded to multiples of 32"
+    },
+    {
+      "id": "face-embedder", "file": "face_recognition_sface_2021dec.onnx", "name": "SFace (2021dec, fp32)",
+      "source": "https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface", "license": "Apache-2.0",
+      "sha256": "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79", "size": 38696353,
+      "input": "1x3x112x112 RGB 0-255, aligned by 5 landmarks", "output": "128-d"
+    },
+    {
+      "id": "pet-detector", "file": "object_detection_yolox_2022nov.onnx", "name": "YOLOX-S (COCO, 2022nov, fp32)",
+      "source": "https://github.com/opencv/opencv_zoo/tree/main/models/object_detection_yolox", "license": "Apache-2.0",
+      "sha256": "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063", "size": 35858002,
+      "input": "1x3x640x640 BGR 0-255 letterbox (pad 114)", "output": "8400x85 raw grid (cat = 15, dog = 16)"
+    },
+    {
+      "id": "pet-embedder", "file": "dinov2_small_fp16.onnx", "name": "DINOv2 ViT-S/14 (fp16)",
+      "source": "https://huggingface.co/onnx-community/dinov2-small (onnx/model_fp16.onnx, revision 8b1f705a)", "license": "Apache-2.0",
+      "sha256": "16845e153bbaf3fd1ef8a2154c454940f901f6fe8a80dd4c6c319eaecdb4d2ee", "size": 44420939,
+      "input": "1x3x224x224 RGB, ImageNet mean/std", "output": "CLS token of last_hidden_state, 384-d"
+    }
+  ]
+}

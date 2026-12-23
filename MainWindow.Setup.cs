@@ -1,0 +1,82 @@
+using System;
+using System.Threading.Tasks;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using SmartPhoto.ViewModels;
+using SmartPhoto.Views;
+
+namespace SmartPhoto;
+
+/// <summary>
+/// 第一次打开的向导（docs/design/i18n-setup-wizard.md 第 2 节、第 5 节）。
+/// 只给新用户：图库里还没有文件夹、也没做过向导。已经在用的人（有文件夹）启动时直接记成做完，不出向导。
+/// </summary>
+public sealed partial class MainWindow
+{
+    private bool _checkSetupAfterInit;
+
+    /// <summary>窗口刚建好、图库还没载入时调用。<paramref name="libraryExisted"/>：启动前 library.db 已经在。</summary>
+    public void BeginSetup(bool libraryExisted)
+    {
+        if (AppSettings.SetupDone) return;
+        // 全新的：马上出向导，不让空图库先闪一下。库已经在的（老用户，或者上次向导做到一半关了）：载入后看有没有文件夹
+        if (!libraryExisted) ShowSetup();
+        else _checkSetupAfterInit = true;
+    }
+
+    /// <summary>图库载入完以后调用。</summary>
+    public void AfterInitializeSetup()
+    {
+        if (!_checkSetupAfterInit) return;
+        _checkSetupAfterInit = false;
+        if (Vm.Folders.Count > 0) AppSettings.SetupDone = true;
+        else ShowSetup();
+    }
+
+    private bool _setupWired;
+
+    private void ShowSetup()
+    {
+        if (!_setupWired)
+        {
+            _setupWired = true;
+            Setup.Completed += async (_, choices) => await FinishSetupAsync(choices);
+            Setup.RestartRequested += (_, _) => _ = RestartAsync();
+        }
+        Setup.Start(AppWindow.Id);
+        Setup.Visibility = Visibility.Visible;
+        // 标题栏里的搜索、选择、导入在向导里用不上
+        SearchHost.Visibility = TitleBarButtons.Visibility = Visibility.Collapsed;
+    }
+
+    private async Task FinishSetupAsync(SetupChoices c)
+    {
+        AppSettings.SetupDone = true;
+        Setup.Visibility = Visibility.Collapsed;
+        SearchHost.Visibility = TitleBarButtons.Visibility = Visibility.Visible;
+        try
+        {
+            if (c.People != Vm.PeopleEnabled) await Vm.SetPeopleEnabledAsync(c.People);
+            if (c.Scene != Vm.SceneSearchEnabled) await Vm.SetSceneSearchEnabledAsync(c.Scene);
+            if (c.Scene && !Vm.SceneModelInstalled) _ = Vm.DownloadSceneModelsAsync();
+            if (c.OcrLanguages is { } langs) Vm.SetOcrLanguages(langs);
+            if (c.MapOnline is { } online) AppSettings.MapOnline = online;
+
+            var errors = new System.Collections.Generic.List<string>();
+            foreach (var folder in c.Folders)
+                if (await Vm.AddFolderAsync(folder) is { } error) errors.Add($"{folder}\n{error}");
+            if (errors.Count > 0)
+            {
+                await new ContentDialog
+                {
+                    XamlRoot = Content.XamlRoot,
+                    RequestedTheme = CurrentTheme(Content.XamlRoot),
+                    Title = L("部分文件夹无法添加"),
+                    Content = string.Join("\n\n", errors),
+                    CloseButtonText = L("确定"),
+                }.ShowAsync();
+            }
+        }
+        catch (Exception ex) { App.LogCrash("向导", ex); }
+    }
+}

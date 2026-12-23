@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<!-- SmartPhoto 地图页（式样书 docs/design/map.md）。由 Views/MapPage 用 WebView2 打开，所有文件都在应用里：
+     https://app.smartphoto/ = 应用的 Assets/map，https://thumbs.smartphoto/ = 缩略图缓存。
+     只有在线地图（用户同意后）会访问 tiles.openfreemap.org，只取地图图块，不发送照片和照片的位置。 -->
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://thumbs.smartphoto data: blob:; worker-src 'self' blob:; child-src blob:; connect-src 'self' https://tiles.openfreemap.org; font-src 'self'">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="stylesheet" href="map.css">
+</head>
+<body>
+<div id="map"></div>
+<div id="crosshair" hidden></div>
+<script type="module" src="map.js"></script>
+</body>
+</html>

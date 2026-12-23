@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 补位置建议页上的一张缩略图（点了打开大图） -->
+<UserControl
+    x:Class="SmartPhoto.Views.SuggestThumb"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:SmartPhoto.Localization">
+
+    <Grid Width="96" Height="96" CornerRadius="6" Background="{ThemeResource AppInputBackgroundBrush}">
+        <Image x:Name="Thumb" Stretch="UniformToFill" Tapped="Thumb_Tapped" />
+        <!-- 参照照片（带位置的那张）：右下角一个定位标记 -->
+        <Border x:Name="RefBadge" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4" Padding="5,1"
+                CornerRadius="4" Background="{ThemeResource AppAccentBrush}" Visibility="Collapsed" IsHitTestVisible="False">
+            <TextBlock Text="{l:T Text='参照'}" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource AppAccentTextBrush}" />
+        </Border>
+        <Border x:Name="MoreOverlay" Background="#99000000" Visibility="Collapsed" IsHitTestVisible="False">
+            <TextBlock x:Name="MoreText" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16"
+                       FontWeight="SemiBold" Foreground="White" />
+        </Border>
+    </Grid>
+</UserControl>

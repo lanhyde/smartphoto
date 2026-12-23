@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 地图（式样书 docs/design/map.md）：WebView2 里是 Assets/map/map.html（MapLibre），上面盖着标题、同意提示和各种状态 -->
+<UserControl
+    x:Class="SmartPhoto.Views.MapPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:SmartPhoto.Localization">
+
+    <Grid>
+        <WebView2 x:Name="Web" Visibility="Collapsed" DefaultBackgroundColor="#FF141416" />
+
+        <!-- 左上角：标题 + 张数 + 显示全部 -->
+        <Border x:Name="HeaderCard" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Top"
+                Margin="16" Padding="14,10" CornerRadius="10" Background="#E6181818">
+            <StackPanel Spacing="6">
+                <TextBlock Text="{l:T Text='地图'}" FontSize="20" FontWeight="Bold" Foreground="#FFF2F2F4" />
+                <TextBlock x:Name="CountText" FontSize="12" Foreground="#FFA3A4AB" />
+                <!-- 按时间补位置的入口（docs/design/date-location.md 3.5）：没有可补的时候不显示 -->
+                <HyperlinkButton x:Name="SuggestLink" Visibility="Collapsed" Click="SuggestLink_Click" Padding="0,1"
+                                 FontSize="12" Foreground="#FF8FB0FF"
+                                 ToolTipService.ToolTip="{l:T Text='无位置但前后 30 分钟内有带位置照片的，可使用其位置'}" />
+                <Button Content="{l:T Text='显示全部'}" Click="ShowAll_Click" Margin="0,2,0,0"
+                        ToolTipService.ToolTip="{l:T Text='缩放至显示所有带位置的照片'}" />
+            </StackPanel>
+        </Border>
+
+        <!-- 在线地图用不了，退回了简易地图 -->
+        <InfoBar x:Name="FallbackBar" Severity="Informational" IsClosable="True" IsOpen="False"
+                 HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,16,0,0" MaxWidth="520"
+                 Message="{l:T Text='无法加载在线地图（可能未连接网络），正在显示简易地图。连接网络后将自动切换回来。'}" />
+
+        <!-- 第一次打开：问要不要用在线地图 -->
+        <StackPanel x:Name="ConsentPanel" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    MaxWidth="460" Spacing="12">
+            <FontIcon Glyph="&#xE707;" FontSize="40" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+            <TextBlock Text="{l:T Text='是否使用在线地图？'}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center"
+                       Foreground="{ThemeResource AppTextPrimaryBrush}" />
+            <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                       Text="{l:T Text='街道、车站等细节需联网从 OpenFreeMap（基于 OpenStreetMap）加载。仅发送您正在查看的地图区域，不发送照片，也不发送照片的位置。&#10;&#10;也可不联网：仅显示国家、海岸线和省界的简易地图，照片仍会标注在地图上。之后可在「设置」中更改。'}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,8,0,0">
+                <Button Content="{l:T Text='使用在线地图'}" Click="UseOnline_Click" Style="{StaticResource AccentButtonStyle}" />
+                <Button Content="{l:T Text='仅使用简易地图'}" Click="UseOffline_Click" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- 没有带位置的照片 / WebView2 用不了 -->
+        <StackPanel x:Name="MessagePanel" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    MaxWidth="460" Spacing="8">
+            <TextBlock x:Name="MessageTitle" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center"
+                       TextAlignment="Center" TextWrapping="Wrap" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+            <TextBlock x:Name="MessageText" FontSize="13" TextAlignment="Center" TextWrapping="Wrap"
+                       Foreground="{ThemeResource AppTextSecondaryBrush}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

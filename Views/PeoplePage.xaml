@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 人物页（docs/design/people-pets.md 第 2 节）：上面人物、下面宠物，圆形头像；右键：起名字、合并到…、藏起来、看全部照片 -->
+<UserControl
+    x:Class="SmartPhoto.Views.PeoplePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:SmartPhoto.Localization">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- 起名字、合并、藏起来以后的提示（合并可以撤销） -->
+        <InfoBar x:Name="ResultBar" Severity="Informational" IsClosable="True" Margin="28,16,28,0" IsOpen="False" />
+
+        <ScrollViewer x:Name="Scroller" Grid.Row="1" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel Padding="28,16,28,32" Spacing="8">
+                <TextBlock Text="{l:T Text='人物'}" FontSize="28" FontWeight="Bold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                <TextBlock x:Name="SubtitleText" FontSize="13" TextWrapping="Wrap"
+                           Foreground="{ThemeResource AppTextSecondaryBrush}" />
+
+                <!-- 还没有人：正在识别（带进度）、关着、不可用、找不到 -->
+                <StackPanel x:Name="EmptyPanel" Visibility="Collapsed" Spacing="10" Margin="0,80,0,0" HorizontalAlignment="Center">
+                    <FontIcon Glyph="&#xE77B;" FontSize="40" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                    <ProgressRing x:Name="EmptyRing" IsActive="False" Width="28" Height="28" />
+                    <TextBlock x:Name="EmptyTitle" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center"
+                               Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                    <TextBlock x:Name="EmptyDetail" FontSize="13" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="440"
+                               HorizontalAlignment="Center" Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                    <Button x:Name="OpenSettingsButton" Content="{l:T Text='前往设置开启'}" HorizontalAlignment="Center" Visibility="Collapsed"
+                            Click="OpenSettings_Click" />
+                </StackPanel>
+
+                <StackPanel x:Name="SectionsHost" Spacing="8" />
+
+                <!-- 藏起来的：默认收起 -->
+                <HyperlinkButton x:Name="HiddenToggle" Click="HiddenToggle_Click" Visibility="Collapsed" Margin="0,24,0,0" Padding="0,2" />
+                <StackPanel x:Name="HiddenHost" Visibility="Collapsed" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

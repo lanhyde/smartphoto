@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SmartPhoto 的 MSI（docs/design/release.md 第 13 节）。
+  - 只给当前用户装，不要管理员权限：%LOCALAPPDATA%\Programs\SmartPhoto
+  - 开始菜单快捷方式；「应用和功能」里能卸载
+  - 文件关联（「打开方式」里有 SmartPhoto）和「默认应用」里的登记，都写在 HKCU；
+    扩展名列表由 build-msi.ps1 从 Package.appxmanifest 读出来传进来，和打包版一致
+  - 卸载不删数据：图库数据在 %LOCALAPPDATA%\SmartPhoto，不在安装目录里
+  - UpgradeCode 不能改：新版本的 MSI 靠它认出旧版本、装在上面
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <!-- ImageExts / VideoExts：build-msi.ps1 从 Package.appxmanifest 生成 -->
+  <?include ..\..\obj\installer\Exts.wxi ?>
+  <Package Name="SmartPhoto"
+           Manufacturer="lan hyde"
+           Version="$(var.Version)"
+           UpgradeCode="8590b610-68cc-441c-9282-a989742b8ad3"
+           Scope="perUser"
+           Compressed="yes">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of SmartPhoto is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AppIcon.ico" SourceFile="$(var.AppDir)\Assets\AppIcon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://lanhyde.github.io/smartphoto-site/" />
+    <Property Id="ARPHELPLINK" Value="https://lanhyde.github.io/smartphoto-site/support/en.html" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="SmartPhoto">
+          <Files Include="$(var.AppDir)\**" />
+          <Component Id="InstallFolderCleanup" Guid="3f1f6f3e-6c3a-4b8e-9a63-2a4d6c1d7e01">
+            <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
+            <RemoveFolder Id="RemoveProgramsFolder" Directory="ProgramsFolder" On="uninstall" />
+            <RegistryValue Root="HKCU" Key="Software\SmartPhoto\Installer" Name="InstallFolder" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut" Guid="0b9c7d55-2f43-4c4e-8d57-6e2f1d0a9b02">
+        <Shortcut Id="AppShortcut" Name="SmartPhoto" Target="[INSTALLFOLDER]SmartPhoto.exe" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon.ico" />
+        <RegistryValue Root="HKCU" Key="Software\SmartPhoto\Installer" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <!-- 文件关联：ProgID + 各扩展名的 OpenWithProgids；「默认应用」：RegisteredApplications → Capabilities -->
+    <Component Id="FileAssociations" Directory="INSTALLFOLDER" Guid="5d2a1c3b-7e4f-4a6b-9c8d-1e2f3a4b5c03">
+      <RegistryValue Root="HKCU" Key="Software\SmartPhoto\Installer" Name="FileAssociations" Type="integer" Value="1" KeyPath="yes" />
+
+      <RegistryValue Root="HKCU" Key="Software\Classes\SmartPhoto.Image" Type="string" Value="SmartPhoto image" />
+      <RegistryValue Root="HKCU" Key="Software\Classes\SmartPhoto.Image\DefaultIcon" Type="string" Value="&quot;[INSTALLFOLDER]SmartPhoto.exe&quot;,0" />
+      <RegistryValue Root="HKCU" Key="Software\Classes\SmartPhoto.Image\shell\open\command" Type="string" Value="&quot;[INSTALLFOLDER]SmartPhoto.exe&quot; &quot;%1&quot;" />
+      <RegistryValue Root="HKCU" Key="Software\Classes\SmartPhoto.Video" Type="string" Value="SmartPhoto video" />
+      <RegistryValue Root="HKCU" Key="Software\Classes\SmartPhoto.Video\DefaultIcon" Type="string" Value="&quot;[INSTALLFOLDER]SmartPhoto.exe&quot;,0" />
+      <RegistryValue Root="HKCU" Key="Software\Classes\SmartPhoto.Video\shell\open\command" Type="string" Value="&quot;[INSTALLFOLDER]SmartPhoto.exe&quot; &quot;%1&quot;" />
+
+      <RegistryValue Root="HKCU" Key="Software\SmartPhoto\Capabilities" Name="ApplicationName" Type="string" Value="SmartPhoto" />
+      <RegistryValue Root="HKCU" Key="Software\SmartPhoto\Capabilities" Name="ApplicationDescription" Type="string" Value="Photos and videos, organized on your PC" />
+      <RegistryValue Root="HKCU" Key="Software\SmartPhoto\Capabilities" Name="ApplicationIcon" Type="string" Value="&quot;[INSTALLFOLDER]SmartPhoto.exe&quot;,0" />
+      <RegistryValue Root="HKCU" Key="Software\RegisteredApplications" Name="SmartPhoto" Type="string" Value="Software\SmartPhoto\Capabilities" />
+
+      <?foreach ext in $(var.ImageExts)?>
+      <RegistryValue Root="HKCU" Key="Software\Classes\$(ext)\OpenWithProgids" Name="SmartPhoto.Image" Type="string" Value="" />
+      <RegistryValue Root="HKCU" Key="Software\SmartPhoto\Capabilities\FileAssociations" Name="$(ext)" Type="string" Value="SmartPhoto.Image" />
+      <?endforeach?>
+      <?foreach ext in $(var.VideoExts)?>
+      <RegistryValue Root="HKCU" Key="Software\Classes\$(ext)\OpenWithProgids" Name="SmartPhoto.Video" Type="string" Value="" />
+      <RegistryValue Root="HKCU" Key="Software\SmartPhoto\Capabilities\FileAssociations" Name="$(ext)" Type="string" Value="SmartPhoto.Video" />
+      <?endforeach?>
+
+      <RemoveRegistryKey Root="HKCU" Key="Software\SmartPhoto" Action="removeOnUninstall" />
+      <RemoveRegistryKey Root="HKCU" Key="Software\Classes\SmartPhoto.Image" Action="removeOnUninstall" />
+      <RemoveRegistryKey Root="HKCU" Key="Software\Classes\SmartPhoto.Video" Action="removeOnUninstall" />
+    </Component>
+  </Package>
+</Wix>
