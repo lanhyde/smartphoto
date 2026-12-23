@@ -1,0 +1,48 @@
+# 推送到 main 和每个 PR：编译应用、跑测试（docs/design/open-source.md 第 7 节）。
+# 模型和配乐走 Git LFS（约 170 MB）：按 LFS 文件清单缓存 .git/lfs，免得每次都从 GitHub 拉，用掉 LFS 流量。
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: LFS file list
+        shell: bash
+        run: git lfs ls-files --long | cut -d' ' -f1 | sort > .lfs-assets-id
+
+      - name: Cache LFS objects
+        uses: actions/cache@v4
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+
+      - name: Pull LFS files
+        run: git lfs pull
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      - name: Test
+        run: dotnet test SmartPhoto.Tests -p:Platform=x64 -nologo
+
+      - name: Build app
+        run: dotnet build SmartPhoto.csproj -c Debug -p:Platform=x64 -nologo

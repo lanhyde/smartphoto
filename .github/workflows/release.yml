@@ -1,0 +1,64 @@
+# 推送标签 v<版本>（例如 v1.0.0.0）时：编 MSI，建一个 GitHub Releases 的草稿把 MSI 传上去。
+# 标签必须和 tools/installer/version.json 的版本一致。草稿要人看过再点发布（docs/design/release.md 第 13.8 节）。
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  msi:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: LFS file list
+        shell: bash
+        run: git lfs ls-files --long | cut -d' ' -f1 | sort > .lfs-assets-id
+
+      - name: Cache LFS objects
+        uses: actions/cache@v4
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+
+      - name: Pull LFS files
+        run: git lfs pull
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      - name: Check version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Get-Content tools/installer/version.json -Raw | ConvertFrom-Json).Version
+          if ("v$v" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME does not match tools/installer/version.json ($v)" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Test
+        run: dotnet test SmartPhoto.Tests -p:Platform=x64 -nologo
+
+      - name: Build MSI
+        shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File tools\installer\build-msi.ps1
+
+      - name: Create draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = '${{ steps.ver.outputs.version }}'
+          $msi = "bin/Installer/SmartPhoto-$v.msi"
+          $sha = (Get-FileHash $msi -Algorithm SHA256).Hash
+          $mb = [math]::Round((Get-Item $msi).Length / 1MB)
+          $notes = "SmartPhoto $v`n`nSHA-256: ``$sha```n`nSize: $mb MB`n`nThe installer is not code-signed yet: Windows may show ""Windows protected your PC"". See the download page for details: https://lanhyde.github.io/smartphoto-site/"
+          gh release create $env:GITHUB_REF_NAME $msi --draft --title "SmartPhoto $v" --notes $notes
+          "msi_version: ""$v""  msi_sha256: ""$sha""  msi_size_mb: ""$mb""" | Out-File $env:GITHUB_STEP_SUMMARY -Encoding utf8
