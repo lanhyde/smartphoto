@@ -1,10 +1,12 @@
 # 推送标签 v<版本>（例如 v1.0.0.0）时：编 MSI，建一个 GitHub Releases 的草稿把 MSI 传上去。
 # 标签必须和 tools/installer/version.json 的版本一致。草稿要人看过再点发布（docs/design/release.md 第 13.8 节）。
+# 也可以在 Actions 页面手动运行（试编译用）：只编 MSI、作为构建产物上传，不建发布。
 name: Release
 
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -14,14 +16,14 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: LFS file list
         shell: bash
         run: git lfs ls-files --long | cut -d' ' -f1 | sort > .lfs-assets-id
 
       - name: Cache LFS objects
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .git/lfs
           key: lfs-${{ hashFiles('.lfs-assets-id') }}
@@ -29,7 +31,7 @@ jobs:
       - name: Pull LFS files
         run: git lfs pull
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
             10.0.x
@@ -40,7 +42,7 @@ jobs:
         shell: pwsh
         run: |
           $v = (Get-Content tools/installer/version.json -Raw | ConvertFrom-Json).Version
-          if ("v$v" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME does not match tools/installer/version.json ($v)" }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and "v$v" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME does not match tools/installer/version.json ($v)" }
           "version=$v" >> $env:GITHUB_OUTPUT
 
       - name: Test
@@ -50,7 +52,16 @@ jobs:
         shell: powershell
         run: powershell -ExecutionPolicy Bypass -File tools\installer\build-msi.ps1
 
+      - name: Upload MSI (manual run)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v7
+        with:
+          name: SmartPhoto-${{ steps.ver.outputs.version }}-msi
+          path: bin/Installer/SmartPhoto-${{ steps.ver.outputs.version }}.msi
+          retention-days: 7
+
       - name: Create draft release
+        if: github.ref_type == 'tag'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
