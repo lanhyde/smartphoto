@@ -70,6 +70,6 @@ jobs:
           $msi = "bin/Installer/SmartPhoto-$v.msi"
           $sha = (Get-FileHash $msi -Algorithm SHA256).Hash
           $mb = [math]::Round((Get-Item $msi).Length / 1MB)
-          $notes = "SmartPhoto $v`n`nSHA-256: ``$sha```n`nSize: $mb MB`n`nThe installer is not code-signed yet: Windows may show ""Windows protected your PC"". See the download page for details: https://lanhyde.github.io/smartphoto-site/"
+          $notes = "SmartPhoto $v`n`nSHA-256: ``$sha```n`nSize: $mb MB`n`nThe installer is not code-signed yet: Windows may show ""Windows protected your PC"". See the download page for details: https://lanhyde.github.io/smartphoto-site/`n`nCode signing policy: https://lanhyde.github.io/smartphoto-site/code-signing.html"
           gh release create $env:GITHUB_REF_NAME $msi --draft --title "SmartPhoto $v" --notes $notes
           "msi_version: ""$v""  msi_sha256: ""$sha""  msi_size_mb: ""$mb""" | Out-File $env:GITHUB_STEP_SUMMARY -Encoding utf8

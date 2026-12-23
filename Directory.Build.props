@@ -1,0 +1,12 @@
+<Project>
+  <!--
+    所有项目共用的程序集信息。SignPath 的签名要求（docs/design/open-source.md 第 5 节）：
+    签名的文件产品名都是项目名，产品版本在同一次编译里一致，所以不在版本后面加 git 提交号（+abcdef…）。
+  -->
+  <PropertyGroup>
+    <Product>SmartPhoto</Product>
+    <Company>SmartPhoto</Company>
+    <Copyright>Copyright (C) 2026 lan hyde</Copyright>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+</Project>
