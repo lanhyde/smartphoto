@@ -809,6 +809,10 @@ public sealed partial class SettingsView : UserControl
     private void CheckUpdate_Click(Microsoft.UI.Xaml.Documents.Hyperlink sender, Microsoft.UI.Xaml.Documents.HyperlinkClickEventArgs args) =>
         OpenWithShell($"{SiteBase}download/{SitePageLanguage(all: false)}.html");
 
+    // 支持开发：用浏览器打开 GitHub Sponsors（docs/design/open-source.md 第 6 节）
+    private void Sponsor_Click(object sender, RoutedEventArgs e) =>
+        OpenWithShell("https://github.com/sponsors/lanhyde");
+
     private static string SitePageLanguage(bool all)
     {
         var lang = Loc.Language;

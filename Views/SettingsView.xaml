@@ -405,6 +405,13 @@
                         <Hyperlink Click="PrivacyPolicy_Click"><Run Text="{l:T Text='隐私政策'}" /></Hyperlink><Run Text="   " /><Hyperlink Click="SupportPage_Click"><Run Text="{l:T Text='支持和问题反馈'}" /></Hyperlink><Run x:Name="CheckUpdateGap" Text="   " /><Hyperlink x:Name="CheckUpdateLink" Click="CheckUpdate_Click"><Run Text="{l:T Text='检查新版本'}" /></Hyperlink>
                     </TextBlock>
                 </StackPanel>
+                <!-- 支持开发（docs/design/open-source.md 第 6 节）：只在这里放一个按钮，应用里不弹窗、不提醒 -->
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{l:T Text='支持开发'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                               Text="{l:T Text='SmartPhoto 免费使用，没有广告。如果它对您有帮助，欢迎赞助开发。'}" />
+                    <Button Content="{l:T Text='在 GitHub Sponsors 上赞助'}" Click="Sponsor_Click" Margin="0,4,0,0" />
+                </StackPanel>
                 <StackPanel Spacing="6">
                     <TextBlock Text="{l:T Text='致谢 · 回忆的配乐'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
                     <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}">
