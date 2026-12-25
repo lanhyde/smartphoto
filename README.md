@@ -5,7 +5,6 @@ A photo app for Windows 11. Organize, view and edit your photos; face grouping, 
 - Download, privacy policy and support: <https://lanhyde.github.io/smartphoto-site/>
 - Interface in 11 languages (source language: Simplified Chinese). Code comments are in Chinese.
 - If SmartPhoto is useful to you, you can [buy me a coffee on GitHub Sponsors](https://github.com/sponsors/lanhyde).
-- [Code signing policy](https://lanhyde.github.io/smartphoto-site/code-signing.html)
 
 [中文说明](#中文)
 
