@@ -310,6 +310,35 @@ public sealed class SceneAnalyzerTests : IDisposable
     }
 
     [Fact]
+    public async Task NewPhotos_AreAnalyzedOnceTheirThumbnailsAreSaved()
+    {
+        // 和应用一样接：扫描完马上叫一次分析（这时缩略图都还没生成），之后靠 StatesSaved 再叫
+        var ids = Enumerable.Range(0, 5).Select(i => Add($"new{i}.jpg", "a", secondsAgo: i, thumbReady: false)).ToList();
+        await using var thumbs = new ThumbnailService(_db, new CopyEncoder(), _dir.File("thumbs"), workerCount: 2);
+        await using var a = Analyzer(paused: () => thumbs.GetStats().IsBackgroundRunning);
+        thumbs.StatesSaved += (_, _) => a.Request();
+        a.Request();
+        await a.WhenIdleAsync().WaitAsync(TimeSpan.FromSeconds(20));
+        Assert.Equal(0, _db.GetSceneStats(1).Done);
+
+        thumbs.StartBackgroundFill();
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (_db.GetSceneStats(1).Done < ids.Count && DateTime.UtcNow < deadline) await Task.Delay(50);
+        Assert.Equal(ids.Count, _db.GetSceneStats(1).Done);
+    }
+
+    private sealed class CopyEncoder : IThumbnailEncoder
+    {
+        public async Task<(int Width, int Height)> CreateThumbnailAsync(string sourcePath, string destinationPath, int targetShortSide,
+            int maxLongSide, EditRecipe? recipe, string? liveVideoPath, CancellationToken ct)
+        {
+            await Task.Delay(30, ct);
+            File.Copy(sourcePath, destinationPath);
+            return (40, 30);
+        }
+    }
+
+    [Fact]
     public async Task GpuError_FallsBackToCpu_AndRetriesThePhoto()
     {
         Add("gpu.jpg", "!gpu", secondsAgo: 0);

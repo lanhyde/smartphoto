@@ -112,6 +112,95 @@ public sealed class SceneSearchStep3Tests : IDisposable
         Assert.Equal([3], PhotoSearch.Parse("猫", s_places, null, null, _ => null) is { } f ? s_photos.Where(f).Select(p => p.Id).ToArray() : []);
     }
 
+    // ---------------- 短语（「sunset at the beach」） ----------------
+
+    private static long[] RunPhrase(string query, Dictionary<string, long[]> words, Dictionary<string, long[]> phrases,
+        List<string>? asked = null, Func<string, PersonNameMatch?>? names = null, Dictionary<string, long[]>? tags = null) =>
+        s_photos.Where(PhotoSearch.Parse(query, s_places, null, names, new FakeScene(words).Search,
+            t => tags is not null && tags.TryGetValue(t, out var g) ? g.ToHashSet() : null,
+            (phrase, content) =>
+            {
+                asked?.Add($"{phrase} [{string.Join(',', content)}]");
+                return phrases.TryGetValue(phrase, out var ids) ? ids.ToHashSet() : new HashSet<long>();
+            })!).Select(p => p.Id).ToArray();
+
+    [Fact]
+    public void Phrase_WholeSentenceIsOredWithEveryWord()
+    {
+        var asked = new List<string>();
+        // 「at」「the」单独什么都匹配不到；整句匹配到 1、4
+        Assert.Equal([1, 4], RunPhrase("sunset at the beach", new() { ["sunset"] = [1, 2], ["beach"] = [1] },
+            new() { ["sunset at the beach"] = [1, 4] }, asked));
+        Assert.Equal(["sunset at the beach [sunset,beach]"], asked);
+        // 每个词都满足的（2）和整句匹配到的（4）合在一起
+        Assert.Equal([2, 4], RunPhrase("cherry blossoms", new() { ["cherry"] = [2], ["blossoms"] = [2] },
+            new() { ["cherry blossoms"] = [4] }));
+    }
+
+    [Fact]
+    public void Phrase_StopsAtPlacesDatesKeywordsAndNames()
+    {
+        var asked = new List<string>();
+        var phrases = new Dictionary<string, long[]> { ["sunset at the beach"] = [1, 2, 4], ["birthday cake"] = [1, 3, 4] };
+        Assert.Equal([], RunPhrase("Tokyo sunset at the beach", new(), phrases, asked));   // 没有在 Tokyo 拍的
+        Assert.Equal([4], RunPhrase("sunset at the beach 2019", new(), phrases, asked));
+        Assert.Equal([3], RunPhrase("2025 birthday cake", new(), phrases, asked));
+        Assert.Equal([], RunPhrase("birthday cake video", new(), phrases, asked));
+        PersonNameMatch? Names(string t) => t == "Anna" ? new PersonNameMatch(true, new HashSet<long> { 1, 5 }) : null;
+        Assert.Equal([1], RunPhrase("Anna birthday cake", new(), phrases, asked, Names));
+        Assert.Equal(["sunset at the beach [sunset,beach]", "sunset at the beach [sunset,beach]", "birthday cake [birthday,cake]",
+            "birthday cake [birthday,cake]", "birthday cake [birthday,cake]"], asked);
+    }
+
+    [Fact]
+    public void Phrase_SmallWordsAloneDoNotBlockOtherTerms()
+    {
+        Assert.Equal([2], RunPhrase("东京都 in 2026", new(), new()));
+        Assert.Equal([3], RunPhrase("scan in 2025", new(), new() { ["scan in"] = [3] }));
+        Assert.Equal([4, 5], RunPhrase("2019 of", new(), new()));
+        Assert.Empty(RunPhrase("the", new(), new()));   // 只有虚词：照旧按这个词找
+    }
+
+    [Fact]
+    public void Phrase_NotUsedForSingleWordsOrCjk()
+    {
+        var asked = new List<string>();
+        RunPhrase("beach", new(), new(), asked);
+        RunPhrase("猫 海边", new(), new(), asked);
+        RunPhrase("桜 さくら", new(), new(), asked);
+        Assert.Empty(asked);
+    }
+
+    [Fact]
+    public void Phrase_MatchesLookupTagsWithSpaces()
+    {
+        Assert.Equal([5], RunPhrase("Shiba Inu", new(), new(), tags: new() { ["Shiba Inu"] = [5] }));
+    }
+
+    [Fact]
+    public void MatchPhrase_NeedsEveryContentWord()
+    {
+        // 整句的方向在 0、1 两根轴中间；照片 1 两样都像，2 只像第 0 根
+        var both = new float[Dim]; both[0] = both[1] = 0.7071f;
+        var items = new List<(long, float[])> { (1, both), (2, Unit(0)) };
+        for (int i = 0; i < 60; i++) items.Add((100 + i, Unit(10 + i)));
+        var m = new SceneMatcher(items);
+        Assert.Equal([1L, 2L], m.Match(both).Order());
+        Assert.Equal([1L], m.MatchPhrase(both, [Unit(0), Unit(1)]).Order());
+        Assert.Equal([1L, 2L], m.MatchPhrase(both, []).Order());
+    }
+
+    [Fact]
+    public void Searcher_PhraseUsesTheSameModelAndSwitch()
+    {
+        var b = new FakeBackend { Embeddings = [(10, Unit(0)), (11, Unit(1)), (12, Unit(0))] };
+        using var s = b.Create();
+        Assert.Equal([11L], s.SearchPhrase("a dog", ["dog"])!);
+        Assert.Equal((1, 1), (b.Loads, b.Reads));
+        b.Enabled = false;
+        Assert.Null(s.SearchPhrase("a dog", ["dog"]));
+    }
+
     // ---------------- SceneSearcher ----------------
 
     private const int Dim = SceneModels.Dimensions;

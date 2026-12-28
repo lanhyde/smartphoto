@@ -167,6 +167,12 @@ public sealed class ThumbnailService : IAsyncDisposable
     }
 
     /// <summary>
+    /// 有缩略图的「已生成」写进数据库了（后台线程上触发，最多每秒一次）。只分析「缩略图已生成」的照片的功能
+    /// （按内容搜索）靠它知道又有照片可以分析了：<see cref="ThumbnailStats.IsBackgroundRunning"/> 变成 false 时，最后几张还没写进数据库。
+    /// </summary>
+    public event EventHandler? StatesSaved;
+
+    /// <summary>
     /// 从最新的照片开始，在后台把所有待生成的缩略图补齐。扫描结束后调用；重复调用会从头开始。
     /// </summary>
     public void StartBackgroundFill()
@@ -411,8 +417,10 @@ public sealed class ThumbnailService : IAsyncDisposable
         {
             var batch = new List<(long, ThumbnailState)>();
             while (_stateUpdates.TryDequeue(out var u)) batch.Add(u);
-            try { _db.SetThumbnailStates(batch); }
+            bool saved = false;
+            try { _db.SetThumbnailStates(batch); saved = true; }
             catch (Exception ex) { _lastError = L("写入缩略图状态失败：") + ex.Message; }
+            if (saved && batch.Exists(u => u.Item2 == ThumbnailState.Ready)) StatesSaved?.Invoke(this, EventArgs.Empty);
         }
         if (!_hashUpdates.IsEmpty)
         {

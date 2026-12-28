@@ -540,7 +540,8 @@ public sealed partial class MainWindow : Window
     private Task<Func<Core.Timeline.TimelinePhoto, bool>?> ParseSearchAsync(string text)
     {
         var places = Vm.Timeline.Places;
-        return Task.Run(() => Core.Timeline.PhotoSearch.Parse(text, places, Vm.SearchPhotoText, Vm.SearchPersonNames, Vm.SearchScene, Vm.SearchLookup));
+        return Task.Run(() => Core.Timeline.PhotoSearch.Parse(text, places, Vm.SearchPhotoText, Vm.SearchPersonNames, Vm.SearchScene, Vm.SearchLookup,
+            Vm.SearchScenePhrase));
     }
 
     /// <summary>

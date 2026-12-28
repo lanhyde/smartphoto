@@ -71,7 +71,12 @@ public sealed class SceneSearcher : IDisposable
     /// <summary>
     /// 按内容匹配这个词的照片 id。开关关着、模型包没下载、加载不了时返回 null（只是不按内容找，别的搜索照常，第 9 节）。
     /// </summary>
-    public IReadOnlySet<long>? Search(string term)
+    public IReadOnlySet<long>? Search(string term) => Search(term, null);
+
+    /// <summary>按内容匹配一整句（「sunset at the beach」），<paramref name="words"/> 是里面的实词（<see cref="SceneMatcher.MatchPhrase"/>）。</summary>
+    public IReadOnlySet<long>? SearchPhrase(string phrase, IReadOnlyList<string> words) => Search(phrase, words);
+
+    private IReadOnlySet<long>? Search(string term, IReadOnlyList<string>? phraseWords)
     {
         if (string.IsNullOrWhiteSpace(term) || !_enabled()) return null;
         if (_readModelVersion() is not { } version) return null;
@@ -95,11 +100,12 @@ public sealed class SceneSearcher : IDisposable
                     _matcherVersion = version;
                 }
                 var key = term.Trim();
-                if (!_textCache.TryGetValue(key, out var query))
+                var query = Encode(key);
+                if (phraseWords is not null)
                 {
-                    query = _encoder(key);
-                    if (_textCache.Count > 200) _textCache.Clear();
-                    _textCache[key] = query;
+                    var words = phraseWords.Select(Encode).ToList();
+                    LastError = null;
+                    return _matcher.MatchPhrase(query, words);
                 }
                 LastError = null;
                 var matched = _matcher.Match(query);
@@ -123,6 +129,16 @@ public sealed class SceneSearcher : IDisposable
                 _idleTimer.Change(IdleUnload, Timeout.InfiniteTimeSpan);
             }
         }
+    }
+
+    /// <summary>词 → 特征，有缓存。只在拿着锁、文字模型加载好以后调用。</summary>
+    private float[] Encode(string key)
+    {
+        if (_textCache.TryGetValue(key, out var v)) return v;
+        v = _encoder!(key);
+        if (_textCache.Count > 200) _textCache.Clear();
+        _textCache[key] = v;
+        return v;
     }
 
     /// <summary>后台分析出了新结果、关掉了开关、照片删了：下次搜索时重读特征。</summary>

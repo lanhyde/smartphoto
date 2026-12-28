@@ -6,7 +6,8 @@ namespace SmartPhoto.Core.Scene;
 /// 全部照片的特征（常驻内存，8,700 张约 18 MB float32）和按内容匹配的规则（式样书第 5 节、第 13 节第 0 步）：
 ///   · 余弦的绝对值分不开好坏（不同的词整体高低不一样），用这个词在全部照片里的标准分 z = (分数 − 平均) / 标准差，
 ///     z ≥ <see cref="MinZ"/> 才算匹配。「东西」「照片」这类什么都像一点的词，z 很少到 3，自然几乎不匹配。
-///   · 照片太少（&lt; <see cref="MinPhotosForZ"/>）时标准分不稳，改用余弦 ≥ <see cref="SmallLibraryMinCosine"/>。
+///   · 照片太少（&lt; <see cref="MinPhotosForZ"/>）时标准分不稳（一半是海边的小图库里，海边的标准分到不了 3），两个条件满足一个就算：
+///     余弦 ≥ <see cref="SmallLibraryMinCosine"/>；或者余弦 ≥ <see cref="SmallLibraryLowCosine"/> 且标准分 ≥ <see cref="SmallLibraryMinZ"/>。
 ///   · 别的动物（第 4 步）：搜「犬」时猫的照片也常到 z 3–4。给了 <see cref="SceneRivals"/> 的特征时，一张照片对某种别的动物的
 ///     标准分比对这个词高出 <see cref="SceneRivals.Margin"/> 以上，就不算匹配。和这个词意思很近的（「犬」和「狗」）不比。
 /// 建好以后只读，可以多线程同时查。
@@ -15,8 +16,13 @@ public sealed class SceneMatcher
 {
     public const double MinZ = 3.0;
     public const int MinPhotosForZ = 200;
-    /// <summary>第 0 步：猫的照片对「猫」「cat」的余弦大多在 0.20 以上，不相干的照片前几名 0.18–0.24 → 小图库宁可少。</summary>
-    public const double SmallLibraryMinCosine = 0.24;
+    /// <summary>
+    /// 小图库的门槛（2026-12-28 重新量的）。原来只看余弦 ≥ 0.24：84 张的示例图库里 40 个词只有 9 个搜得到，
+    /// 「cat」「beach」这些英文词一张都没有（相关的照片在 0.18–0.23）。现在 40 个词搜得到 37 个，搜到的 98% 是对的。
+    /// </summary>
+    public const double SmallLibraryMinCosine = 0.22;
+    public const double SmallLibraryLowCosine = 0.18;
+    public const double SmallLibraryMinZ = 2.0;
 
     private readonly long[] _ids;
     private readonly float[] _vectors;   // _ids.Length × Dimensions，行优先
@@ -72,6 +78,27 @@ public sealed class SceneMatcher
         return result;
     }
 
+    /// <summary>短语里每个实词的标准分至少要这么高（<see cref="MatchPhrase"/>）。</summary>
+    public const double PhraseWordMinZ = 1.0;
+
+    /// <summary>
+    /// 整句匹配（「sunset at the beach」）：整句按 <see cref="Match"/> 的规则匹配，再要求每个实词都沾边。
+    /// 2026-12-28 在约 8,900 张的图库上量过：真的短语几乎不少（116 → 111、122 → 119），
+    /// 几个不相干的词放在一起时去掉大部分只像其中一个的（「cat beach」139 → 19、「car flower」37 → 4）。
+    /// </summary>
+    public IReadOnlySet<long> MatchPhrase(ReadOnlySpan<float> phrase, IReadOnlyList<float[]> words)
+    {
+        var matched = Match(phrase);
+        if (matched.Count == 0 || words.Count == 0) return matched;
+        var result = new HashSet<long>(matched);
+        foreach (var word in words)
+        {
+            if (ZScores(Scores(word)) is not { } z) continue;
+            for (int i = 0; i < _ids.Length; i++) if (z[i] < PhraseWordMinZ) result.Remove(_ids[i]);
+        }
+        return result;
+    }
+
     /// <summary>
     /// 男 / 女（<see cref="SceneGender"/>）：在有人脸的照片里，每对词（「男人」和「女人」……）哪个更像，
     /// 差除以这对词在这些照片里的标准差再平均；男的一边 &gt; <see cref="SceneGender.MinGap"/> 算男，女的一边同样。
@@ -118,16 +145,16 @@ public sealed class SceneMatcher
     }
 
     /// <summary>标准分；全一样时 null。</summary>
-    private static double[]? ZScores(double[] scores)
+    private static double[]? ZScores(IReadOnlyList<double> scores)
     {
         double mean = 0;
         foreach (var x in scores) mean += x;
-        mean /= scores.Length;
+        mean /= scores.Count;
         double var = 0;
         foreach (var x in scores) var += (x - mean) * (x - mean);
-        double sd = Math.Sqrt(var / scores.Length);
+        double sd = Math.Sqrt(var / scores.Count);
         if (sd < 1e-9) return null;
-        var z = new double[scores.Length];
+        var z = new double[scores.Count];
         for (int i = 0; i < z.Length; i++) z[i] = (scores[i] - mean) / sd;
         return z;
     }
@@ -139,7 +166,10 @@ public sealed class SceneMatcher
         if (n == 0) yield break;
         if (n < MinPhotosForZ)
         {
-            for (int i = 0; i < n; i++) if (scores[i] >= SmallLibraryMinCosine) yield return i;
+            var z = ZScores(scores);
+            for (int i = 0; i < n; i++)
+                if (scores[i] >= SmallLibraryMinCosine || (z is not null && scores[i] >= SmallLibraryLowCosine && z[i] >= SmallLibraryMinZ))
+                    yield return i;
             yield break;
         }
         double mean = 0;

@@ -43,6 +43,10 @@ public sealed partial class MainViewModel
     /// <summary>内容像这个词的照片 id（搜索框用，后台线程调用）；不按内容找时为 null。</summary>
     public System.Collections.Generic.IReadOnlySet<long>? SearchScene(string term) => _library.SceneSearch?.Search(term);
 
+    /// <summary>内容像这一整句的照片 id（「sunset at the beach」；<paramref name="words"/> 是里面的实词）；不按内容找时为 null。</summary>
+    public System.Collections.Generic.IReadOnlySet<long>? SearchScenePhrase(string phrase, System.Collections.Generic.IReadOnlyList<string> words) =>
+        _library.SceneSearch?.SearchPhrase(phrase, words);
+
     // ---------------- 模型包：下载、导入、删除（第 13 节「下载来源」） ----------------
 
     private static readonly HttpClient SceneHttp = new() { Timeout = System.Threading.Timeout.InfiniteTimeSpan };
@@ -170,6 +174,8 @@ public sealed partial class MainViewModel
                            || Faces?.Status.Phase is not (null or FacePhase.Idle or FacePhase.Off or FacePhase.Unavailable);
         if (!AppSettings.SceneSearchEnabled) s.StartDisabled();
         RefreshSceneModelState();
+        // 新照片扫描完时缩略图还没生成，那时要分析的是 0 张；缩略图写进数据库后再叫一次，不然要到下次启动才分析
+        Thumbnails.StatesSaved += (_, _) => s.Request();
         s.Request();
     }
 

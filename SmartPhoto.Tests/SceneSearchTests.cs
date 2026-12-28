@@ -50,12 +50,30 @@ public sealed class SceneSearchTests : IDisposable
     }
 
     [Fact]
-    public void Select_SmallLibraryUsesAbsoluteCosine()
+    public void Select_SmallLibraryTakesPhotosThatStandOut()
     {
+        // 真实的英文词就是这样：相关的 0.19–0.21，不相干的 0.15 以下
         var s = Background(50, 4);
-        s[3] = SceneMatcher.SmallLibraryMinCosine + 0.01;
-        s[4] = SceneMatcher.SmallLibraryMinCosine - 0.01;
+        s[3] = SceneMatcher.SmallLibraryLowCosine + 0.01;
+        s[4] = SceneMatcher.SmallLibraryLowCosine - 0.01;   // 突出，但余弦太低：不算
         Assert.Equal([3], SceneMatcher.Select(s).ToArray());
+    }
+
+    [Fact]
+    public void Select_SmallLibraryMostlyOneSubject_UsesAbsoluteCosine()
+    {
+        // 大半都是猫的小图库：猫的标准分到不了 2，余弦够高的照样算；整体偏高又不突出的（0.19–0.21）不算
+        var s = Enumerable.Repeat(SceneMatcher.SmallLibraryMinCosine + 0.01, 30)
+            .Concat(Enumerable.Repeat(SceneMatcher.SmallLibraryMinCosine - 0.01, 20)).ToList();
+        Assert.Equal(Enumerable.Range(0, 30), SceneMatcher.Select(s));
+    }
+
+    [Fact]
+    public void Select_TinyOrConstantSmallLibrary()
+    {
+        Assert.Equal([0], SceneMatcher.Select([0.25]).ToArray());
+        Assert.Empty(SceneMatcher.Select([0.19]));
+        Assert.Empty(SceneMatcher.Select(Enumerable.Repeat(0.19, 20).ToList()));
     }
 
     [Fact]
