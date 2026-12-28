@@ -2,8 +2,29 @@
 
 A photo app for Windows 11. Organize, view and edit your photos; face grouping, search by content, memories, maps and more all run on your PC. Your photos are never uploaded.
 
-- Download, privacy policy and support: <https://lanhyde.github.io/smartphoto-site/>
-- Interface in 11 languages (source language: Simplified Chinese). Code comments are in Chinese.
+**[Download for Windows 11](https://lanhyde.github.io/smartphoto-site/download/en.html)** (free, no ads, 11 interface languages)
+
+![The library in SmartPhoto: photos grouped by day](.github/images/library.jpg)
+
+| Search by what is in the photo | Memories from trips and events |
+| --- | --- |
+| ![Searching for "sunset at the beach" finds sunset beach photos](.github/images/search.jpg) | ![Trips and events collected as memories](.github/images/memories.jpg) |
+| **Photos on a map** | **Edit without changing the original** |
+| ![Photos shown on a world map](.github/images/map.jpg) | ![The photo editor with adjustment sliders](.github/images/editor.jpg) |
+
+## Features
+
+- **Find photos**: search by content, place, date or text in the photo; look up plants, animal breeds, landmarks and food; group photos of the same person or pet.
+- **Look back**: trips, events and this day in past years become memories that play with music and can be exported as video.
+- **Edit**: automatic enhancement, color mixer, filters, object removal, subject cutout, and colorization of old photos.
+- **Organize**: albums, favorites, duplicate detection, a private album, backup, and import from a phone by cable or LocalSend.
+- **Make cards**: New Year, birthday and thank-you cards, ready to print.
+
+Everything is computed on your PC. Some features download an AI model once before first use, and the online map loads map tiles from the internet.
+
+## Links
+
+- [Download, privacy policy and support](https://lanhyde.github.io/smartphoto-site/)
 - If SmartPhoto is useful to you, you can [buy me a coffee on GitHub Sponsors](https://github.com/sponsors/lanhyde).
 
 [中文说明](#中文)
@@ -37,7 +58,7 @@ powershell -ExecutionPolicy Bypass -File tools\installer\build-msi.ps1
 | `SmartPhoto.Tests/` | xUnit tests |
 | `tools/` | Scripts that produce the data in `Assets/` (places, boundaries, music, model conversion, license list, installer) |
 
-Comments in the code often refer to `docs/design/*.md`. Those are the author's design notes and are not part of this repository.
+Code comments are in Chinese and often refer to `docs/design/*.md`. Those are the author's design notes and are not part of this repository.
 
 After adding a NuGet package or changing a model, regenerate the third-party notices:
 
@@ -63,7 +84,17 @@ The app icon is not covered by this license; see [ASSETS.md](ASSETS.md). Third-p
 
 Windows 11 上的照片应用：整理、查看、编辑照片，人物识别、按内容搜索、回忆、地图等都在本机完成，照片不上传。
 
-- 下载、隐私政策、支持：<https://lanhyde.github.io/smartphoto-site/>
+**[下载（Windows 11）](https://lanhyde.github.io/smartphoto-site/download/zh-Hans.html)**，免费，没有广告。截图见本页开头。
+
+- **查找**：按照片内容、地点、日期和照片里的文字搜索；识别植物、动物品种、地标和食物；把同一个人或宠物的照片归在一起。
+- **回忆**：旅行、活动和那年今天自动整理成回忆，配乐播放，可以导出视频。
+- **编辑**：自动增强、混色器、滤镜、擦除杂物、抠出主体、老照片上色，不改动原图。
+- **整理**：相簿、收藏、查重、私密相册、备份，以及用数据线或 LocalSend 从手机导入。
+- **贺卡**：年賀状、生日卡和感谢卡，可以直接打印。
+
+计算都在本机完成。部分功能第一次使用前要下载一次 AI 模型；在线地图会从网络加载地图图块。
+
+- 隐私政策、支持：<https://lanhyde.github.io/smartphoto-site/>
 - 界面有 11 种语言（源语言是简体中文），代码注释是中文。
 - 觉得好用的话，欢迎在 [GitHub Sponsors](https://github.com/sponsors/lanhyde) 请我喝杯咖啡。
 
