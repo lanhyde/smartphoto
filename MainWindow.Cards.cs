@@ -39,6 +39,12 @@ public sealed partial class MainWindow
             await OpenCardsAsync([e.PhotoId]);
             if (Cards.IsOpen) Cards.AddSticker(e.Sticker);
         };
+        // 卡通化模型下载完：下载要很久，对话框多半早就关了
+        ViewModels.CartoonModelInstaller.Instance.Finished += error =>
+        {
+            var text = error is null ? L("卡通化模型已就绪，可在大图的右键菜单中使用「卡通化」。") : L($"卡通化模型下载失败：{error}");
+            if (Viewer.IsOpen) Viewer.ShowMessage(text); else ShowResult(text);
+        };
         Viewer.OpenSettingsRequested += (_, _) =>
         {
             Viewer.Close();

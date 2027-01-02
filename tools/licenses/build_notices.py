@@ -88,6 +88,25 @@ MODELS_DOWNLOADED = [
     ("BiRefNet-lite (cut out subject)", "MIT", "Copyright (c) 2024 ZhengPeng", "https://github.com/ZhengPeng7/BiRefNet"),
     ("DDColor-L (colorize old photos)", "Apache-2.0", "Xiaoyang Kang et al. (DAMO Academy, Alibaba Group)",
      "https://github.com/piddnad/DDColor"),
+    ("FLUX.2 [klein] 4B (cartoon; picture model, GGUF conversion by leejet)", "Apache-2.0", "Black Forest Labs",
+     "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B, https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF"),
+    ("FLUX.2 VAE (cartoon; packaged by Comfy-Org)", "Apache-2.0", "Black Forest Labs",
+     "https://huggingface.co/Comfy-Org/flux2-klein-4B"),
+    ("Qwen3-4B (cartoon; reads the instruction)", "Apache-2.0", "Alibaba Cloud", "https://huggingface.co/Qwen/Qwen3-4B-GGUF"),
+]
+# 卡通化的计算程序（tools/cartoon/get-sdcli.ps1），许可证全文在安装目录的 cartoon\\*.txt
+PROGRAMS = [
+    ("stable-diffusion.cpp master-1352-400a530 (cartoon, cartoon\\sd-cli.exe)", "MIT", "Copyright (c) 2023 leejet",
+     "https://github.com/leejet/stable-diffusion.cpp"),
+    ("ggml (part of stable-diffusion.cpp)", "MIT", "Copyright (c) 2023-2026 The ggml authors", "https://github.com/ggml-org/ggml"),
+    ("libwebp (part of stable-diffusion.cpp)", "BSD-3-Clause", "Copyright (c) 2010, Google Inc.", "https://chromium.googlesource.com/webm/libwebp"),
+    ("libwebm (part of stable-diffusion.cpp)", "BSD-3-Clause", "Copyright (c) 2010, Google Inc.", "https://chromium.googlesource.com/webm/libwebm"),
+    ("Opus (part of stable-diffusion.cpp)", "BSD-3-Clause",
+     "Copyright 2001-2023 Xiph.Org, Skype Limited, Octasic, Jean-Marc Valin, Timothy B. Terriberry, CSIRO, Gregory Maxwell, "
+     "Mark Borgerding, Erik de Castro Lopo, Mozilla, Amazon", "https://opus-codec.org/"),
+    ("BoringSSL (part of stable-diffusion.cpp)", "Apache-2.0", "The BoringSSL authors", "https://boringssl.googlesource.com/boringssl/"),
+    ("Microsoft Visual C++ runtime (cartoon\\msvcp140*.dll, vcruntime140*.dll, vcomp140.dll)", "Microsoft Software License Terms",
+     "Copyright (c) Microsoft Corporation", "https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files"),
 ]
 DATA = [
     ("GeoNames (place names)", "CC BY 4.0", "https://www.geonames.org/"),
@@ -184,6 +203,10 @@ def main():
         if project:
             line += f"\n  {project}"
         out.append(line)
+    out.append("\nA separate program included with the 64-bit app and used only for cartoons. Its license files are in\n"
+               "the \"cartoon\" folder of the app.\n")
+    for name, lic, holder, url in PROGRAMS:
+        out.append(f"- {name} - {lic}\n  {holder}\n  {url}")
 
     out.append(rule("2. AI models included with the app"))
     for name, lic, holder, url in MODELS_BUNDLED:
@@ -192,7 +215,7 @@ def main():
 
     out.append(rule("3. AI models downloaded when you turn a feature on"))
     out.append("Downloaded from https://huggingface.co/promisecode81/smartphoto-scene-models,\n"
-               "which also contains each model's license file and a description of the conversion to ONNX.\n")
+               "which also contains each model's license file and a description of any conversion.\n")
     for name, lic, holder, url in MODELS_DOWNLOADED:
         out.append(f"- {name} - {lic}\n  {holder}\n  {url}")
 
@@ -212,7 +235,7 @@ def main():
 
     # ---------- 全文 ----------
     mit_holders = sorted({f"{a} ({n})" for n, v, l, a, p in rows if l == "MIT" and a}) \
-        + [f"{h} ({n})" for n, l, h, u in MODELS_BUNDLED + MODELS_DOWNLOADED if l == "MIT"]
+        + [f"{h} ({n})" for n, l, h, u in MODELS_BUNDLED + MODELS_DOWNLOADED + PROGRAMS if l == "MIT"]
     out.append(rule("License text: MIT License"))
     out.append("Applies to the components marked MIT above. Copyright holders:")
     out.extend(f"  {h}" for h in mit_holders)
@@ -225,7 +248,9 @@ def main():
     out.append(rule("License text: BSD 3-Clause License"))
     out.append("Applies to Real-ESRGAN (Copyright (c) 2021, Xintao Wang), MapLibre GL JS (Copyright (c) 2023,\n"
                "MapLibre contributors), Microsoft.Web.WebView2\n"
-               "(Copyright (C) Microsoft Corporation) and XmpCore (Copyright (c) 1999 - 2007, Adobe Systems Incorporated).\n")
+               "(Copyright (C) Microsoft Corporation) and XmpCore (Copyright (c) 1999 - 2007, Adobe Systems Incorporated).\n"
+               "libwebp, libwebm (Copyright (c) 2010, Google Inc.) and Opus are under the same kind of license; their exact\n"
+               "texts are in the \"cartoon\" folder of the app.\n")
     out.append(BSD3_TEXT)
 
     out.append(rule("License text: SIL Open Font License 1.1 (Noto Sans)"))
@@ -233,7 +258,8 @@ def main():
 
     out.append(rule("Microsoft Software License Terms"))
     out.append("The Windows App SDK and Windows ML runtime packages are redistributed under the Microsoft Software\n"
-               "License Terms included in those packages (https://aka.ms/windowsappsdk).")
+               "License Terms included in those packages (https://aka.ms/windowsappsdk). The Visual C++ runtime files are redistributed\n"
+               "under the Microsoft Visual Studio license terms.")
 
     out.append(rule("Creative Commons and data licenses"))
     out.append("CC BY 4.0: https://creativecommons.org/licenses/by/4.0/legalcode\n"

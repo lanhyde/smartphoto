@@ -16,11 +16,15 @@ Set-Location $root
 if (-not $Version) { $Version = (Get-Content "tools\installer\version.json" -Raw -Encoding UTF8 | ConvertFrom-Json).Version }
 if ($Version -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw "版本号要四段：$Version" }
 
+# 卡通化的计算程序（不在 git 里）
+& (Join-Path $root "tools\cartoon\get-sdcli.ps1")
+
 $app = Join-Path $root "obj\installer\app"
 if (Test-Path $app) { Remove-Item $app -Recurse -Force }
 dotnet publish SmartPhoto.csproj -c Release -p:Platform=x64 -p:PublishProfile=win-x64.pubxml `
     -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true -p:Version=$Version -p:PublishDir="$app\" -v:m -nologo
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish 失败（$LASTEXITCODE）" }
+if (-not (Test-Path "$app\cartoon\sd-cli.exe")) { throw "发布的文件里没有 cartoon\sd-cli.exe" }
 # 调试符号不装
 Get-ChildItem $app -Recurse -Filter *.pdb | Remove-Item
 

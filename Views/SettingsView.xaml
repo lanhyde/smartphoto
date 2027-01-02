@@ -294,6 +294,26 @@
                 <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}" Margin="0,4,0,0">
                     <Run Text="{l:T Text='模型：DDColor-L（Apache-2.0 许可），'}" /><Hyperlink x:Name="ColorizeModelLink"><Run Text="{l:T Text='模型页面'}" /></Hyperlink><Run Text="{l:T Text='。'}" />
                 </TextBlock>
+
+                <!-- 卡通化模型（docs/design/cartoon-generative.md 第 3 节）：这个版本没带计算程序时整块不显示 -->
+                <StackPanel x:Name="CartoonPanel" Spacing="8" Visibility="Collapsed">
+                    <TextBlock Text="{l:T Text='卡通化模型（用于大图右键菜单「卡通化」）'}" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,24,0,0" />
+                    <TextBlock Text="{x:Bind Cartoon.Text, Mode=OneWay}" TextWrapping="Wrap" FontSize="13"
+                               Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                    <TextBlock x:Name="CartoonGpuText" TextWrapping="Wrap" FontSize="13" Visibility="Collapsed"
+                               Foreground="{ThemeResource AppTextSecondaryBrush}" />
+                    <ProgressBar x:Name="CartoonModelProgressBar" Maximum="100" Value="{x:Bind Cartoon.Progress, Mode=OneWay}"
+                                 Visibility="Collapsed" MaxWidth="400" HorizontalAlignment="Left" Width="400" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                        <Button x:Name="CartoonDownloadButton" Style="{StaticResource AccentButtonStyle}" Click="CartoonDownload_Click" Visibility="Collapsed" />
+                        <Button x:Name="CartoonImportButton" Content="{l:T Text='从文件导入…'}" Click="CartoonImport_Click" Visibility="Collapsed" />
+                        <Button x:Name="CartoonCancelButton" Content="{l:T Text='取消'}" Click="CartoonCancel_Click" Visibility="Collapsed" />
+                        <Button x:Name="CartoonDeleteButton" Content="{l:T Text='删除卡通化模型'}" Click="CartoonDelete_Click" Visibility="Collapsed" />
+                    </StackPanel>
+                    <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}" Margin="0,4,0,0">
+                        <Run Text="{l:T Text='模型：FLUX.2 klein 4B、Qwen3-4B（Apache-2.0 许可），'}" /><Hyperlink x:Name="CartoonModelLink"><Run Text="{l:T Text='模型页面'}" /></Hyperlink><Run Text="{l:T Text='。'}" />
+                    </TextBlock>
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
 
@@ -435,9 +455,9 @@
                 <StackPanel Spacing="6">
                     <TextBlock Text="{l:T Text='致谢 · AI 模型'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
                     <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
-                               Text="{l:T Text='随应用安装（人物与宠物、主体、放大照片）：YuNet（MIT）、SFace、YOLOX-S、DINOv2（Apache 2.0）、Real-ESRGAN（BSD 3-Clause）。'}" />
+                               Text="{l:T Text='随应用安装（人物与宠物、主体、放大照片）：YuNet（MIT）、SFace、YOLOX-S、DINOv2（Apache 2.0）、Real-ESRGAN（BSD 3-Clause）。卡通化使用 stable-diffusion.cpp（MIT）计算。'}" />
                     <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
-                               Text="{l:T Text='使用时下载：OpenCLIP XLM-R（MIT，按内容搜索、视觉查询）、LaMa（Apache 2.0，修补）、BiRefNet（MIT，提取主体）、DDColor（Apache 2.0，自动上色）。'}" />
+                               Text="{l:T Text='使用时下载：OpenCLIP XLM-R（MIT，按内容搜索、视觉查询）、LaMa（Apache 2.0，修补）、BiRefNet（MIT，提取主体）、DDColor（Apache 2.0，自动上色）、FLUX.2 klein 和 Qwen3（Apache 2.0，卡通化）。'}" />
                 </StackPanel>
                 <StackPanel Spacing="6">
                     <TextBlock Text="{l:T Text='第三方许可证'}" Style="{StaticResource BodyStrongTextBlockStyle}" />

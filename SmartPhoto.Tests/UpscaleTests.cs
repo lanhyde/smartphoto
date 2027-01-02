@@ -224,7 +224,7 @@ public sealed class UpscaleTests
 
     // ---------------- 重复判断 ----------------
 
-    private static DuplicateCandidate Photo(long id, string rel, int size = 1000, long folder = 1, byte[]? fingerprint = null, bool capture = true) => new()
+    internal static DuplicateCandidate Photo(long id, string rel, int size = 1000, long folder = 1, byte[]? fingerprint = null, bool capture = true) => new()
     {
         Id = id,
         FolderId = folder,
@@ -241,7 +241,7 @@ public sealed class UpscaleTests
         Phash = 0x1234_5678_9ABC_DEF0,
     };
 
-    private static long[][] Groups(params DuplicateCandidate[] photos) =>
+    internal static long[][] Groups(params DuplicateCandidate[] photos) =>
         DuplicateFinder.Find(photos).Select(g => g.Members.Select(m => m.Id).Order().ToArray()).ToArray();
 
     [Fact]

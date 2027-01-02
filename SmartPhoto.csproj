@@ -72,6 +72,12 @@
     <Content Include="LICENSE" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- 卡通化的计算程序（stable-diffusion.cpp，docs/design/cartoon-generative.md 第 5 节）：不在 git 里，tools/cartoon/get-sdcli.ps1 下载。
+       只有 x64 版；没下载过也能编译，应用里就没有卡通化 -->
+  <ItemGroup Condition="'$(Platform)' == 'x64'">
+    <Content Include="obj\cartoon-tool\*" Link="cartoon\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <Manifest Include="$(ApplicationManifest)" />
   </ItemGroup>

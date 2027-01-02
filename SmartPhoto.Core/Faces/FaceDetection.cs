@@ -108,11 +108,13 @@ public static class FaceDetection
     /// 找人脸：原尺寸和缩小一半各跑一遍（YuNet 只认大约 10–300 像素的脸，缩小那遍补自拍、特写的大脸；
     /// 第 0 步 400 张里多找到 68 张），合并以后 NMS。框和关键点是 <paramref name="img"/> 上的像素坐标。
     /// </summary>
-    public static List<Detection> DetectFaces(FaceModels models, BgraImage img)
+    public static List<Detection> DetectFaces(FaceModels models, BgraImage img) => DetectFaces(models.FaceDetector, img);
+
+    internal static List<Detection> DetectFaces(InferenceSession yunet, BgraImage img)
     {
-        var all = RunYunet(models.FaceDetector, img);
+        var all = RunYunet(yunet, img);
         if (img.Width >= 64 && img.Height >= 64)
-            all.AddRange(RunYunet(models.FaceDetector, img.Half()).Select(d => d.Scaled(2)));
+            all.AddRange(RunYunet(yunet, img.Half()).Select(d => d.Scaled(2)));
         return Detection.Nms(all, FaceNmsIou);
     }
 
@@ -176,9 +178,10 @@ public static class FaceDetection
     }
 
     /// <summary>找猫狗。框是 <paramref name="img"/> 上的像素坐标（裁到图内）。</summary>
-    public static List<Detection> DetectPets(FaceModels models, BgraImage img)
+    public static List<Detection> DetectPets(FaceModels models, BgraImage img) => DetectPets(models.PetDetector, img);
+
+    internal static List<Detection> DetectPets(InferenceSession s, BgraImage img)
     {
-        var s = models.PetDetector;
         var (data, ratio) = YoloxInputOf(img);
         var input = NamedOnnxValue.CreateFromTensor(s.InputMetadata.Keys.First(), new DenseTensor<float>(data, [1, 3, YoloxSize, YoloxSize]));
         using var res = s.Run([input]);

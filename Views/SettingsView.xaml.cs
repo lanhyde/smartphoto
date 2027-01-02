@@ -27,6 +27,7 @@ public sealed partial class SettingsView : UserControl
     }
 
     public MainViewModel Vm { get; private set; } = null!;
+    public CartoonModelInstaller Cartoon => CartoonModelInstaller.Instance;
 
     public void Initialize(MainViewModel vm, WindowId windowId)
     {
@@ -41,6 +42,14 @@ public sealed partial class SettingsView : UserControl
         RetouchModelLink.NavigateUri = new Uri(MainViewModel.RetouchModelPageUrl);
         CutoutModelLink.NavigateUri = new Uri(MainViewModel.CutoutModelPageUrl);
         ColorizeModelLink.NavigateUri = new Uri(MainViewModel.ColorizeModelPageUrl);
+        CartoonPanel.Visibility = Imaging.CartoonService.IsAvailable ? Visibility.Visible : Visibility.Collapsed;
+        CartoonModelLink.NavigateUri = new Uri(CartoonModelInstaller.PageUrl);
+        ToolTipService.SetToolTip(CartoonImportButton,
+            L("无法下载时：请在 Hugging Face 的模型包页面手动下载以下文件，放入同一文件夹，然后从此处导入。") + "\n\n" + CartoonModelInstaller.FileNames);
+        Cartoon.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(CartoonModelInstaller.Installed) or nameof(CartoonModelInstaller.Busy)) _ = UpdateCartoonModelUiAsync();
+        };
         Vm.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(MainViewModel.SceneModelInstalled) or nameof(MainViewModel.SceneModelBusy)) UpdateSceneModelUi();
@@ -150,7 +159,7 @@ public sealed partial class SettingsView : UserControl
         PeoplePanel.Visibility = item == PeopleTab ? Visibility.Visible : Visibility.Collapsed;
         if (item == PeopleTab) SyncPeopleSwitch();
         SearchPanel.Visibility = item == SearchTab ? Visibility.Visible : Visibility.Collapsed;
-        if (item == SearchTab) { LookupWikiCheck.IsChecked = AppSettings.LookupWikipediaButton; SyncSceneSwitch(); UpdateSceneModelUi(); Vm.RefreshRetouchModelState(); UpdateRetouchModelUi(); Vm.RefreshCutoutModelState(); UpdateCutoutModelUi(); Vm.RefreshColorizeModelState(); UpdateColorizeModelUi(); }
+        if (item == SearchTab) { LookupWikiCheck.IsChecked = AppSettings.LookupWikipediaButton; SyncSceneSwitch(); UpdateSceneModelUi(); Vm.RefreshRetouchModelState(); UpdateRetouchModelUi(); Vm.RefreshCutoutModelState(); UpdateCutoutModelUi(); Vm.RefreshColorizeModelState(); UpdateColorizeModelUi(); if (Imaging.CartoonService.IsAvailable) { Cartoon.Refresh(); _ = UpdateCartoonModelUiAsync(); } }
         MapPanel.Visibility = item == MapTab ? Visibility.Visible : Visibility.Collapsed;
         if (item == MapTab)
         {
@@ -498,6 +507,73 @@ public sealed partial class SettingsView : UserControl
             if (error is not null) await ShowMessageAsync(L("上色模型删除失败"), error);
         }
         catch (Exception ex) { App.LogCrash("删除上色模型", ex); }
+    }
+
+    // ---------------- 卡通化模型（docs/design/cartoon-generative.md） ----------------
+
+    private async Task UpdateCartoonModelUiAsync()
+    {
+        try
+        {
+            // 显卡不合适就不让人白下几 GB；已经下载的照样能删
+            var gpu = await Imaging.CartoonService.CheckGpuAsync();
+            bool busy = Cartoon.Busy, installed = Cartoon.Installed, ok = gpu.Support == Core.Cartoon.CartoonSupport.Ok;
+            CartoonGpuText.Text = CartoonModelInstaller.Describe(gpu);
+            CartoonGpuText.Visibility = Visibility.Visible;
+            CartoonModelProgressBar.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+            CartoonDownloadButton.Content = L($"下载（{CartoonModelInstaller.SizeText}）");
+            CartoonDownloadButton.Visibility = CartoonImportButton.Visibility = ok && !busy && !installed ? Visibility.Visible : Visibility.Collapsed;
+            CartoonDownloadButton.IsEnabled = CartoonModelInstaller.CanDownload;
+            ToolTipService.SetToolTip(CartoonDownloadButton, CartoonModelInstaller.CanDownload ? null : L("下载地址尚未就绪，请改用「从文件导入」"));
+            CartoonCancelButton.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+            CartoonDeleteButton.Visibility = !busy && installed ? Visibility.Visible : Visibility.Collapsed;
+        }
+        catch (Exception ex) { App.LogCrash("卡通化模型的设置", ex); }
+    }
+
+    private async void CartoonDownload_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (await Cartoon.DownloadAsync(announceFailure: false) is { } error)
+                await ShowMessageAsync(L("卡通化模型下载失败"),
+                    L($"{error}\n\n再次点击「下载」将从中断处继续下载。如果始终无法下载，可在模型包页面手动下载以下文件，然后使用「从文件导入」。")
+                        + "\n\n" + CartoonModelInstaller.FileNames);
+        }
+        catch (Exception ex) { App.LogCrash("下载卡通化模型", ex); }
+    }
+
+    private async void CartoonImport_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var picker = new FolderPicker(_windowId) { SuggestedStartLocation = PickerLocationId.Downloads };
+            if (await picker.PickSingleFolderAsync() is not { } result) return;
+            if (await Cartoon.ImportAsync(result.Path) is { } error) await ShowMessageAsync(L("卡通化模型导入失败"), error);
+        }
+        catch (Exception ex) { App.LogCrash("导入卡通化模型", ex); }
+    }
+
+    private void CartoonCancel_Click(object sender, RoutedEventArgs e) => Cartoon.Cancel();
+
+    private async void CartoonDelete_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var dialog = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                RequestedTheme = MainWindow.CurrentTheme(XamlRoot),
+                Title = L("是否删除卡通化模型？"),
+                Content = L($"将删除卡通化使用的模型（{CartoonModelInstaller.SizeText}）。已保存的照片不受影响。再次使用卡通化时需要重新下载。"),
+                PrimaryButtonText = L("删除"),
+                CloseButtonText = L("取消"),
+                DefaultButton = ContentDialogButton.Close,
+            };
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+            if (await Cartoon.DeleteAsync() is { } error) await ShowMessageAsync(L("卡通化模型删除失败"), error);
+        }
+        catch (Exception ex) { App.LogCrash("删除卡通化模型", ex); }
     }
 
     // ---------------- 抠图模型（docs/design/subject-cutout.md） ----------------

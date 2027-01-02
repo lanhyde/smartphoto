@@ -1,5 +1,3 @@
-using SmartPhoto.Core.Upscaling;
-
 namespace SmartPhoto.Core.Duplicates;
 
 /// <summary>
@@ -14,7 +12,8 @@ namespace SmartPhoto.Core.Duplicates;
 ///      或相差 ≤ 60 秒且距离 ≤ 12，就连在一起；一组从第一张起超过 5 分钟就断开。
 /// 视频只参加「完全相同」；截屏只参加「完全相同」；pHash 不可比较或失败的只参加「完全相同」。
 /// 「不是重复」记过的照片对、同一文件夹里同名的 RAW + JPEG 不会被直接连在一起。
-/// 放大的照片（「原名_2x」「原名_4x」，原图还在旁边）只参加「完全相同」：像素更多，不然会推荐留下它、删掉原图（docs/design/upscale.md 第 4 节）。
+/// 放大和卡通化的照片（「原名_2x」「原名_toon_3d」等，原图还在旁边）只参加「完全相同」：不然会和原图算成一组，推荐删掉其中一张
+///（docs/design/upscale.md 第 4 节、cartoon-generative.md 第 6 节）。
 /// </summary>
 public static class DuplicateFinder
 {
@@ -49,8 +48,8 @@ public static class DuplicateFinder
         var consumed = new HashSet<long>();
         var identical = FindIdentical(candidates, CanLink, importRoot, consumed);
 
-        var upscaled = UpscaledIds(candidates);
-        var pool = candidates.Where(c => !consumed.Contains(c.Id) && !upscaled.Contains(c.Id)).ToList();
+        var derived = DerivedIds(candidates);
+        var pool = candidates.Where(c => !consumed.Contains(c.Id) && !derived.Contains(c.Id)).ToList();
         var versions = FindVersions(pool.Where(IsHashable).ToList(), CanLink, importRoot, consumed);
 
         var similarPool = pool.Where(c => !consumed.Contains(c.Id) && IsHashable(c) && c.HasCaptureTime).ToList();
@@ -193,18 +192,18 @@ public static class DuplicateFinder
         && string.Equals(Stem(a.RelativePath), Stem(b.RelativePath), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// 旁边有原图的放大照片（<see cref="UpscaleNaming"/>）。整张拿出来，不是只断开它和原图：
-    /// 不然原图的另一个版本（比如聊天软件压过的）会把两张又连进同一组。放大过再放大的也算。
+    /// 旁边有原图的放大、卡通照片（<see cref="DerivedNaming"/>）。整张拿出来，不是只断开它和原图：
+    /// 不然原图的另一个版本（比如聊天软件压过的）会把两张又连进同一组。做过两次的（放大再放大、卡通再放大）也算。
     /// </summary>
-    private static HashSet<long> UpscaledIds(IReadOnlyList<DuplicateCandidate> candidates)
+    private static HashSet<long> DerivedIds(IReadOnlyList<DuplicateCandidate> candidates)
     {
         var photos = candidates.Where(c => !c.IsVideo).Select(c => (c.Id, c.FolderId, Stem: Stem(c.RelativePath))).ToList();
-        var derived = photos.Where(p => UpscaleNaming.SourceStem(p.Stem) is not null).ToList();
+        var derived = photos.Where(p => DerivedNaming.SourceStem(p.Stem) is not null).ToList();
         if (derived.Count == 0) return [];
         var names = photos.Select(p => (p.FolderId, p.Stem.ToUpperInvariant())).ToHashSet();
         var result = new HashSet<long>();
         foreach (var (id, folder, stem) in derived)
-            for (var s = UpscaleNaming.SourceStem(stem); s is not null; s = UpscaleNaming.SourceStem(s))
+            for (var s = DerivedNaming.SourceStem(stem); s is not null; s = DerivedNaming.SourceStem(s))
                 if (names.Contains((folder, s.ToUpperInvariant()))) { result.Add(id); break; }
         return result;
     }

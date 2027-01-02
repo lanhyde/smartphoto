@@ -64,9 +64,13 @@ internal static class UpscaleService
         return (dest, result);
     }
 
+    /// <summary>放大整张，不保存（卡通化保存时用）。</summary>
+    public static Task<BgraImage> RunAsync(BgraImage source, int scale, IProgress<double>? progress, CancellationToken ct) =>
+        RunAsync(m => UpscaleEngine.Run(source, scale, m, progress, ct), ct);
+
     // 单独一个方法：换成 SoftwareBitmap 以后那份字节数组（最多 400 MB）就能回收了
     private static async Task<SoftwareBitmap> EnlargeAsync(BgraImage source, int scale, IProgress<double>? progress, CancellationToken ct) =>
-        RetouchService.ToBitmap(await RunAsync(m => UpscaleEngine.Run(source, scale, m, progress, ct), ct).ConfigureAwait(false));
+        RetouchService.ToBitmap(await RunAsync(source, scale, progress, ct).ConfigureAwait(false));
 
     private static async Task<BgraImage> RunAsync(Func<IUpscaleModel, BgraImage> run, CancellationToken ct)
     {

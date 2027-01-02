@@ -182,6 +182,13 @@ public static class AppSettings
         set => Set(nameof(LookupWikipediaButton), value);
     }
 
+    /// <summary>上次卡通化每百万像素用了几秒（估进度用）；没用过为 null。</summary>
+    public static double? CartoonSecondsPerMegapixel
+    {
+        get => double.TryParse(Get<string>(nameof(CartoonSecondsPerMegapixel)), System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : null;
+        set => Set(nameof(CartoonSecondsPerMegapixel), value?.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) ?? "");
+    }
+
     public static string DefaultImportRoot =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "SmartPhoto");
 

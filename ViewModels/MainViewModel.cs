@@ -299,6 +299,8 @@ public sealed partial class MainViewModel : ObservableObject
         Imaging.RetouchService.CleanupSoon();   // 90 天没用过的修补缓存（docs/design/retouch.md 4.2）
         RefreshColorizeModelState();
         Imaging.ColorizeService.CleanupSoon();  // 90 天没用过的颜色图（docs/design/colorize.md 第 6 节）
+        if (Imaging.CartoonService.IsAvailable) CartoonModelInstaller.Instance.Refresh();
+        Imaging.CartoonService.CleanupSoon();   // 上次留下的临时文件（docs/design/cartoon-generative.md 第 5 节）
         RefreshCutoutModelState();
         Imaging.CutoutService.TrimSoon();       // 抠图缓存超过 500 MB 删最久没用的（docs/design/subject-cutout.md 第 7 节）
         StartMemoryAnalysis();              // 先出上次算好的；别的后台活都做完再算

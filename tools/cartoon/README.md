@@ -1,3 +1,13 @@
+# 卡通化
+
+`get-sdcli.ps1`：下载卡通化用的计算程序（stable-diffusion.cpp，MIT），编译安装包时自动运行。平时编译前跑一次就行：
+
+```
+powershell -ExecutionPolicy Bypass -File tools\cartoon\get-sdcli.ps1
+```
+
+下面是更早的试验，应用里没有用。
+
 # AI 卡通（DCT-Net）的试验（docs/design/after-release.md 第 2.2 节，第 0 步）
 
 1. 模型：ModelScope `damo/cv_unet_person-image-cartoon{,-3d,-handdrawn,-sketch,-artstyle}_compound-models` 的 `cartoon_h.pb`（人脸）和 `cartoon_bg.pb`（整张图），每个 5.9 MB，Apache-2.0；找脸用同一处的 `detector.pb`、`keypoints.pb`，脸的融合用 `alpha.jpg`。

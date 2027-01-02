@@ -43,6 +43,10 @@
                         <MenuFlyoutItem x:Name="UpscaleItem" Text="{l:T Text='放大照片…'}" Click="Upscale_Click">
                             <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE740;" /></MenuFlyoutItem.Icon>
                         </MenuFlyoutItem>
+                        <!-- 卡通化（docs/design/cartoon-generative.md） -->
+                        <MenuFlyoutItem x:Name="CartoonItem" Text="{l:T Text='卡通化…'}" Click="Cartoon_Click">
+                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE790;" /></MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
                         <!-- 视频（docs/design/video-edit.md 第 9 节） -->
                         <MenuFlyoutItem x:Name="SaveFrameItem" Text="{l:T Text='将此帧保存为照片'}" Click="SaveFrameItem_Click">
                             <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE722;" /></MenuFlyoutItem.Icon>
