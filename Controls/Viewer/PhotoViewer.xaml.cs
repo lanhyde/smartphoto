@@ -73,6 +73,7 @@ public sealed partial class PhotoViewer : UserControl
         };
         Scroller.AddHandler(PointerWheelChangedEvent, new PointerEventHandler(OnWheel), handledEventsToo: true);
         _hostVisual = Motion.VisualOf(ImageHost);
+        InitZoomBar();
     }
 
     public bool IsOpen => Visibility == Visibility.Visible;
@@ -122,6 +123,7 @@ public sealed partial class PhotoViewer : UserControl
         if (!IsOpen || _closing) return;
         _closing = true;
         _showCts?.Cancel();
+        UpdateZoomBar();
         StopLive(immediate: false);
         PauseVideoForClose();
         ResetText();
@@ -286,6 +288,7 @@ public sealed partial class PhotoViewer : UserControl
         _fullResAttempted = false;
         _displayedPixelWidth = 0;
         _currentRecipe = null;
+        _zoomTarget = null;
         Scroller.ChangeView(0, 0, 1, disableAnimation: true);
 
         // 先用数据库里的尺寸摆好位置（转正后），解码完再以解码器给的为准
@@ -293,6 +296,7 @@ public sealed partial class PhotoViewer : UserControl
         _origW = (uint)(swap ? photo.Height : photo.Width);
         _origH = (uint)(swap ? photo.Width : photo.Height);
         LayoutHost();
+        if (Scroller.ZoomFactor > 1.001f) _ = EnsureZoomResetAsync(ct);
 
         // 动效：先排好版再开始（要用到宿主的最终位置）
         if (Motion.Enabled && (flyFrom is not null || slideFrom != 0))
@@ -470,6 +474,7 @@ public sealed partial class PhotoViewer : UserControl
         {
             ImageHost.Width = Math.Max(1, vw);
             ImageHost.Height = Math.Max(1, vh);
+            UpdateZoomBar();
             return;
         }
         double f = Math.Min(vw / _origW, vh / _origH);
@@ -484,6 +489,7 @@ public sealed partial class PhotoViewer : UserControl
         double rs = XamlRoot?.RasterizationScale ?? 1.0;
         double oneToOne = OneToOneZoom(rs);
         Scroller.MaxZoomFactor = (float)Math.Max(4, oneToOne * 2);
+        UpdateZoomBar();
     }
 
     private double OneToOneZoom(double rs) =>
@@ -491,6 +497,8 @@ public sealed partial class PhotoViewer : UserControl
 
     private void Scroller_ViewChanged(object? sender, ScrollViewerViewChangedEventArgs e)
     {
+        if (!e.IsIntermediate) _zoomTarget = null;
+        UpdateZoomBar();
         if (e.IsIntermediate || _current < 0 || _fullResAttempted) return;
         double rs = XamlRoot?.RasterizationScale ?? 1.0;
         if (!PhotoDecode.NeedsFullResolution(ImageHost.Width, Scroller.ZoomFactor, rs, _displayedPixelWidth, _origW)) return;
@@ -572,6 +580,7 @@ public sealed partial class PhotoViewer : UserControl
         if (IsTextInputFocused() && e.Key != VirtualKey.Escape) return;
         if (_subjectOpen && HandleSubjectKey(e.Key)) { e.Handled = true; return; }
         if (HandleCopyPasteKeys(e.Key)) { e.Handled = true; return; }
+        if (HandleZoomKey(e.Key)) { e.Handled = true; return; }
         switch (e.Key)
         {
             case VirtualKey.E when CanEdit && !IsTrashMode: Edit_Click(this, new RoutedEventArgs()); e.Handled = true; break;

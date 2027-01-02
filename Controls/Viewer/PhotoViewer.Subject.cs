@@ -105,6 +105,7 @@ public sealed partial class PhotoViewer
             ToastBorder.Visibility = Visibility.Collapsed;
             _subject = session;
             _subjectOpen = true;
+            UpdateZoomBar();
             Pick.Clear();
             _cut = null;
             SubjectStickerToggle.IsChecked = false;
@@ -142,6 +143,7 @@ public sealed partial class PhotoViewer
         SubjectButton.IsChecked = false;
         if (!_subjectOpen) return;
         _subjectOpen = false;
+        UpdateZoomBar();
         _subject = null;
         _cut = null;
         Pick.Clear();

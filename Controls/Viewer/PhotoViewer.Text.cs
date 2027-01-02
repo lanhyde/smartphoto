@@ -60,6 +60,7 @@ public sealed partial class PhotoViewer
         _textOpen = open && CanShowText;
         TextButton.IsChecked = _textOpen;
         TextPanel.Visibility = _textOpen ? Visibility.Visible : Visibility.Collapsed;
+        UpdateZoomBar();
         if (_textOpen) { SetLookupOpen(false); _ = LoadTextAsync(); }
         else HideTextBoxes();
     }
@@ -82,6 +83,7 @@ public sealed partial class PhotoViewer
         _textOpen = false;
         TextButton.IsChecked = false;
         TextPanel.Visibility = Visibility.Collapsed;
+        UpdateZoomBar();
         HideTextBoxes();
     }
 

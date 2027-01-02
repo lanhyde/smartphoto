@@ -89,7 +89,8 @@ public sealed partial class PhotoViewer
         _videoEnded = false;
         int token = ++_videoToken;
 
-        Scroller.ZoomMode = ZoomMode.Disabled;
+        if (Scroller.ZoomFactor <= 1.001f) Scroller.ZoomMode = ZoomMode.Disabled;   // 前一张放大着：见 EnsureZoomResetAsync
+        UpdateZoomBar();
         VideoBar.Visibility = Visibility.Visible;
         VideoSlider.Value = 0;
         VideoSlider.Maximum = 1;
@@ -229,6 +230,7 @@ public sealed partial class PhotoViewer
         Scroller.ZoomMode = ZoomMode.Enabled;
         _videoPhotoId = null;
         _videoEnded = false;
+        UpdateZoomBar();
     }
 
     /// <summary>关闭动画开始时：先暂停，画面留着跟照片一起飞回去。</summary>
