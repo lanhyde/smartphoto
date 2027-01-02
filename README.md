@@ -2,7 +2,11 @@
 
 A photo app for Windows 11. Organize, view and edit your photos; face grouping, search by content, memories, maps and more all run on your PC. Your photos are never uploaded.
 
-**[Download for Windows 11](https://lanhyde.github.io/smartphoto-site/download/en.html)** (free, no ads, 11 interface languages)
+**[Download for Windows 11](https://lanhyde.github.io/smartphoto-site/download/en.html)** (free, no ads, 11 interface languages), or install it with winget:
+
+```powershell
+winget install lanhyde.SmartPhoto -s winget
+```
 
 ![The library in SmartPhoto: photos grouped by day](.github/images/library.jpg)
 
@@ -84,7 +88,7 @@ The app icon is not covered by this license; see [ASSETS.md](ASSETS.md). Third-p
 
 Windows 11 上的照片应用：整理、查看、编辑照片，人物识别、按内容搜索、回忆、地图等都在本机完成，照片不上传。
 
-**[下载（Windows 11）](https://lanhyde.github.io/smartphoto-site/download/zh-Hans.html)**，免费，没有广告。截图见本页开头。
+**[下载（Windows 11）](https://lanhyde.github.io/smartphoto-site/download/zh-Hans.html)**，免费，没有广告。也可以用 winget 安装：`winget install lanhyde.SmartPhoto -s winget`。截图见本页开头。
 
 - **查找**：按照片内容、地点、日期和照片里的文字搜索；识别植物、动物品种、地标和食物；把同一个人或宠物的照片归在一起。
 - **回忆**：旅行、活动和那年今天自动整理成回忆，配乐播放，可以导出视频。
