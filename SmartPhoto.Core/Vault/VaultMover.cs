@@ -55,6 +55,9 @@ public sealed class VaultMover(PhotoVault vault, LibraryDatabase db, string? thu
             var companions = db.GetCompanions(id);
             var live = companions.FirstOrDefault(c => c.IsLiveVideo);
             var raw = companions.FirstOrDefault(c => !c.IsLiveVideo);
+            // 搭档还属于留在图库里的另一张照片（同一张实况的另一份）：保险库里照样存一份，原来的文件和记录不动
+            bool keepLive = live.Path is not null && db.IsCompanionInUse(live.Path, id);
+            bool keepRaw = raw.Path is not null && db.IsCompanionInUse(raw.Path, id);
             var added = new List<VaultItem>();
             try
             {
@@ -81,7 +84,7 @@ public sealed class VaultMover(PhotoVault vault, LibraryDatabase db, string? thu
                     }), ct));
 
                 // 删之前记下大小和修改时间：之后按它找别处的痕迹（旧 id 的缩略图之类，docs/design/private-album.md 3.3）
-                var movedFiles = new[] { src.FullPath, livePath, raw.Path is not null && File.Exists(raw.Path) ? raw.Path : null }
+                var movedFiles = new[] { src.FullPath, keepLive ? null : livePath, !keepRaw && raw.Path is not null && File.Exists(raw.Path) ? raw.Path : null }
                     .Select(MovedFile.Of).OfType<MovedFile>().ToList();
 
                 // 原文件删得掉才算成功；主文件删不掉（被占用）→ 撤回，原文件不动
@@ -92,7 +95,7 @@ public sealed class VaultMover(PhotoVault vault, LibraryDatabase db, string? thu
                     problems.Add((name, L("无法删除原文件（可能已被其他程序打开），未移动")));
                     continue;
                 }
-                foreach (var extra in new[] { livePath, raw.Path, SidecarFile.PathFor(src.FullPath), raw.Path is null ? null : SidecarFile.PathFor(raw.Path) })
+                foreach (var extra in new[] { keepLive ? null : livePath, keepRaw ? null : raw.Path, SidecarFile.PathFor(src.FullPath), raw.Path is null || keepRaw ? null : SidecarFile.PathFor(raw.Path) })
                 {
                     if (extra is null || !File.Exists(extra)) continue;
                     try { File.Delete(extra); }
@@ -103,8 +106,8 @@ public sealed class VaultMover(PhotoVault vault, LibraryDatabase db, string? thu
                 }
 
                 var ids = new List<long> { id };
-                if (live.Path is not null) ids.Add(live.Id);
-                if (raw.Path is not null) ids.Add(raw.Id);
+                if (live.Path is not null && !keepLive) ids.Add(live.Id);
+                if (raw.Path is not null && !keepRaw) ids.Add(raw.Id);
                 db.DeletePhotoRecordsSecurely(ids);
                 foreach (var gone in ids) DeleteThumbnails(gone);
                 moved.AddRange(movedFiles);

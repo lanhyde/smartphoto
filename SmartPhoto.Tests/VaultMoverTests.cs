@@ -110,6 +110,36 @@ public sealed class VaultMoverTests : IDisposable
         Assert.Equal(Lib("IMG_0002.JPG"), favItem.OriginalPath);
     }
 
+    /// <summary>同一张实况有两份、只有一个 MOV：移一份进来，留在图库的那份还要能动（原文件是直接删的，没有回收站）。</summary>
+    [Fact]
+    public async Task MoveIn_DuplicateLivePhoto_LeavesVideoForRemainingCopy()
+    {
+        _dir.Write(@"lib\copy\IMG_0001.JPG", [0xFF, 0xD8, 1, 1, 0xFF, 0xD9]);
+        await InitAsync();
+        using (var c = new SqliteConnection($"Data Source={_db.DatabasePath};Pooling=False"))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "UPDATE photos SET content_id = $c WHERE stem LIKE '%IMG_0001'";
+            cmd.Parameters.AddWithValue("$c", CidA);
+            Assert.Equal(3, cmd.ExecuteNonQuery());
+        }
+        long a = IdOf("IMG_0001.JPG"), b = IdOf(@"copy\IMG_0001.JPG");
+        var mov = File.ReadAllBytes(Lib("IMG_0001.MOV"));
+
+        var r1 = await Mover().MoveInAsync([b], null, CancellationToken.None);
+        Assert.Equal(1, r1.Done);
+        Assert.Empty(r1.Problems);
+        Assert.DoesNotContain(r1.Moved, m => m.Path.EndsWith(".MOV", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(mov, File.ReadAllBytes(Lib("IMG_0001.MOV")));
+        Assert.Equal(Lib("IMG_0001.MOV"), _db.FindLiveVideo(a));
+        Assert.Equal(mov, await _vault.ReadAllAsync(Assert.Single(_vault.Items), VaultFileKind.LiveVideo));   // 保险库里那份是完整的
+
+        var r2 = await Mover().MoveInAsync([a], null, CancellationToken.None);   // 最后一份：视频一起移走
+        Assert.Equal(1, r2.Done);
+        Assert.False(File.Exists(Lib("IMG_0001.MOV")));
+    }
+
     [Fact]
     public async Task MoveIn_LockedOriginal_StaysPut()
     {

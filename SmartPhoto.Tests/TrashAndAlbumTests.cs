@@ -98,6 +98,94 @@ public sealed class TrashAndAlbumTests : IDisposable
         Assert.Equal("IMG_0002.JPG", Names(TimelineIndex.Load(_db, trash: true)));
     }
 
+    private void SetContentId(string rel, string cid)
+    {
+        using var c = new SqliteConnection($"Data Source={_db.DatabasePath};Pooling=False");
+        c.Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "UPDATE photos SET content_id = $c WHERE rel_path = $r";
+        cmd.Parameters.AddWithValue("$c", cid);
+        cmd.Parameters.AddWithValue("$r", rel);
+        Assert.Equal(1, cmd.ExecuteNonQuery());
+    }
+
+    private (int Done, int Kept) Purge(params long[] ids) => TrashPurger.Purge(_db, _db.GetTrashToPurge(DateTime.MaxValue, ids),
+        p => { try { File.Delete(p); return true; } catch (IOException) { return false; } });
+
+    private bool Has(string rel) => File.Exists(Path.Combine(_lib, rel));
+
+    /// <summary>同一张实况有两份、只有一个 MOV（2027-01-02 在真实图库里丢过 97 个视频）：删一份，留下那份的视频不能跟着走。</summary>
+    [Theory]
+    [InlineData(true)]    // 删的是另一个文件夹里的那份（MOV 在留下的那张旁边）
+    [InlineData(false)]   // 删的是 MOV 旁边的那份
+    public async Task Purge_DuplicateLivePhoto_KeepsVideoOfRemainingCopy(bool deleteCopy)
+    {
+        _dir.Write(@"lib\copy\IMG_0001 (1).JPG", JunkJpeg);
+        await _scanner.ScanAsync();
+        string first = "IMG_0001.JPG", second = @"copy\IMG_0001 (1).JPG";
+        SetContentId(first, CidA); SetContentId(second, CidA);
+        var (gone, stays) = deleteCopy ? (second, first) : (first, second);
+        long g = IdOf(gone), s = IdOf(stays);
+        _db.TrashPhotos([g], DateTime.UtcNow);
+
+        Assert.Equal((1, 0), Purge(g));
+        Assert.False(Has(gone));
+        Assert.True(Has(stays));
+        Assert.True(Has("IMG_0001.MOV"));
+        Assert.Equal(Path.Combine(_lib, "IMG_0001.MOV"), _db.FindLiveVideo(s));
+
+        // 留下的那份以后也删：这时视频才一起走
+        _db.TrashPhotos([s], DateTime.UtcNow);
+        Assert.Equal((1, 0), Purge(s));
+        Assert.False(Has("IMG_0001.MOV"));
+    }
+
+    [Fact]
+    public async Task Purge_BothCopies_TakesVideo_ButNotWhileOneIsOnlyTrashed()
+    {
+        _dir.Write(@"lib\copy\IMG_0001.JPG", JunkJpeg);
+        await _scanner.ScanAsync();
+        SetContentId("IMG_0001.JPG", CidA); SetContentId(@"copy\IMG_0001.JPG", CidA);
+        long a = IdOf("IMG_0001.JPG"), b = IdOf(@"copy\IMG_0001.JPG");
+        _db.TrashPhotos([a, b], DateTime.UtcNow);
+
+        Assert.Equal((1, 0), Purge(b));          // a 还在「最近删除」里，可能被恢复
+        Assert.True(Has("IMG_0001.MOV"));
+        _dir.Write(@"lib\copy\IMG_0001.JPG", JunkJpeg);
+        await _scanner.ScanAsync();
+        SetContentId(@"copy\IMG_0001.JPG", CidA);
+        b = IdOf(@"copy\IMG_0001.JPG");
+        _db.TrashPhotos([b], DateTime.UtcNow);
+        Assert.Equal((2, 0), Purge(a, b));       // 一批里两份都删
+        Assert.False(Has("IMG_0001.MOV"));
+    }
+
+    [Fact]
+    public async Task Purge_PhotoThatCannotBeDeleted_KeepsItsVideoAndRecord()
+    {
+        await _scanner.ScanAsync();
+        long id = IdOf("IMG_0001.JPG");
+        _db.TrashPhotos([id], DateTime.UtcNow);
+        Assert.Equal((0, 1), TrashPurger.Purge(_db, _db.GetTrashToPurge(DateTime.MaxValue, [id]), _ => false));
+        Assert.Equal(1, _db.CountTrash());
+        Assert.NotNull(_db.FindLiveVideo(id));
+    }
+
+    [Fact]
+    public async Task Purge_RawSharedByJpegAndHeic_StaysUntilLastOneGoes()
+    {
+        _dir.Write(@"lib\IMG_0009.CR3", [9, 9, 9]);
+        _dir.Write(@"lib\IMG_0009.JPG", JunkJpeg);
+        _dir.Write(@"lib\IMG_0009.HEIC", JunkJpeg);
+        await _scanner.ScanAsync();
+        long jpg = IdOf("IMG_0009.JPG"), heic = IdOf("IMG_0009.HEIC");
+        _db.TrashPhotos([jpg, heic], DateTime.UtcNow);
+        Purge(jpg);
+        Assert.True(Has("IMG_0009.CR3"));
+        Purge(heic);
+        Assert.False(Has("IMG_0009.CR3"));
+    }
+
     [Fact]
     public async Task Albums_CreateAddRemoveRenameDelete()
     {

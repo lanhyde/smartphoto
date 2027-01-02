@@ -53,6 +53,36 @@ public sealed partial class LibraryDatabase
         return list;
     }
 
+    /// <summary>
+    /// 这个实况视频 / RAW 还有没有照片在用（除了 <paramref name="exceptPhotoId"/>）。删照片时要先问：
+    /// 同一张实况照片可以有好几份、只有一个 MOV（按 ContentIdentifier 配对），删掉其中一份不能把留下那份的视频带走。
+    /// 「最近删除」里的也算在用，它可能被恢复。
+    /// </summary>
+    public bool IsCompanionInUse(string companionPath, long exceptPhotoId = -1)
+    {
+        if (IdOfPath(companionPath) is not { } companion) return false;
+        var users = new List<long>();
+        using (var conn = Open())
+        using (var cmd = conn.CreateCommand())
+        {
+            // 可能的照片：ID 相同的，或者同一文件夹里同名的；是不是真的用它，下面按 FindLiveVideo / FindRawCompanion 的规则定
+            cmd.CommandText = """
+                SELECT p.id FROM photos v JOIN photos p ON p.content_id = v.content_id
+                WHERE v.id = $v AND p.is_deleted = 0 AND p.media_type = 0
+                UNION
+                SELECT p.id FROM photos v JOIN photos p ON p.folder_id = v.folder_id AND p.stem = v.stem
+                WHERE v.id = $v AND p.is_deleted = 0 AND p.media_type = 0;
+                """;
+            cmd.Parameters.AddWithValue("$v", companion);
+            using var r = cmd.ExecuteReader();
+            while (r.Read()) users.Add(r.GetInt64(0));
+        }
+        return users.Any(id => id != companion && id != exceptPhotoId
+            && (Same(FindLiveVideo(id)) || Same(FindRawCompanion(id))));
+
+        bool Same(string? path) => string.Equals(path, companionPath, StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>完整路径 → 照片 id（文件夹 + 相对路径，大小写不敏感）。</summary>
     public long? IdOfPath(string fullPath)
     {

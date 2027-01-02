@@ -70,27 +70,16 @@ public sealed partial class MainViewModel
     /// <summary>逐个移到 Windows 回收站；成功（或文件本来就不在）的删记录，失败的留在「最近删除」里下次再试。</summary>
     private (int Done, int Kept) Purge(IReadOnlyList<(long Id, string Path, string? LiveVideoPath, string? RawPath)> items)
     {
-        var gone = new List<long>();
-        int kept = 0;
-        foreach (var (id, path, live, raw) in items)
-        {
-            var r = RecycleBin.Send(path);
-            if (r is RecycleBin.Result.Recycled or RecycleBin.Result.Missing)
+        var result = TrashPurger.Purge(_library.Database, items,
+            path => RecycleBin.Send(path) is RecycleBin.Result.Recycled or RecycleBin.Result.Missing,
+            (path, live) =>
             {
-                gone.Add(id);
-                if (live is not null) RecycleBin.Send(live);   // 视频部分失败了也无妨：下次扫描它会作为普通视频出现
                 Imaging.LiveEffectCache.Forget(live);           // 循环、来回、长曝光的缓存文件（docs/design/live-effects.md 第 8 节）
                 Imaging.CutoutService.Cache.Forget(path);       // 找到的主体（docs/design/subject-cutout.md 第 7 节）
-                if (raw is not null) RecycleBin.Send(raw);     // RAW+JPEG 的 RAW（docs/design/raw.md）；失败了下次扫描它单独出现
-                // 照片旁边的 sidecar 一起走（docs/design/sidecar.md 3.3）；没有就是 Missing
-                RecycleBin.Send(Core.Sidecar.SidecarFile.PathFor(path));
-            }
-            else kept++;
-        }
-        _library.Database.DeletePhotoRecords(gone);
+            });
         // 删掉的照片的脸跟着没了：人脸裁剪的头像也删（docs/design/people-pets.md 第 7 节）
-        if (gone.Count > 0) FaceAvatars.SweepOrphans();
-        return (gone.Count, kept);
+        if (result.Done > 0) FaceAvatars.SweepOrphans();
+        return result;
     }
 
     // ---------------- 拷贝编辑 / 粘贴编辑（docs/design/copy-paste-edits.md） ----------------
