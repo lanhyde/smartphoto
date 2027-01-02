@@ -435,7 +435,7 @@
                 <StackPanel Spacing="6">
                     <TextBlock Text="{l:T Text='致谢 · AI 模型'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
                     <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
-                               Text="{l:T Text='随应用安装（人物与宠物、主体）：YuNet（MIT）、SFace、YOLOX-S、DINOv2（Apache 2.0）。'}" />
+                               Text="{l:T Text='随应用安装（人物与宠物、主体、放大照片）：YuNet（MIT）、SFace、YOLOX-S、DINOv2（Apache 2.0）、Real-ESRGAN（BSD 3-Clause）。'}" />
                     <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
                                Text="{l:T Text='使用时下载：OpenCLIP XLM-R（MIT，按内容搜索、视觉查询）、LaMa（Apache 2.0，修补）、BiRefNet（MIT，提取主体）、DDColor（Apache 2.0，自动上色）。'}" />
                 </StackPanel>

@@ -31,17 +31,20 @@ internal static class EditExporter
     public static async Task<Result> ExportAsync(string sourcePath, string? liveVideoPath, EditRecipe? recipe, string destinationPath,
         CancellationToken ct, ExifOverrides? overrides = null, ExportOptions? options = null)
     {
-        options ??= ExportOptions.Default;
-        if (Core.SupportedFormats.TryGetFormat(Path.GetFileName(sourcePath), out var format) && Core.SupportedFormats.IsRaw(format))
-        {
-            // RAW 的 EXIF 搬不进 JPEG：至少把拍摄时间和位置写进去（docs/design/raw.md）
-            try { overrides = ExifOverrides.FillFromRaw(overrides, Core.Metadata.PhotoMetadataReader.Read(sourcePath, File.GetLastWriteTimeUtc(sourcePath))); }
-            catch (Exception ex) when (ex is not OperationCanceledException) { }
-        }
-        overrides = options.Combine(overrides);
+        ThrowIfSameFile(sourcePath, destinationPath);
+        using var bitmap = await RenderAsync(sourcePath, liveVideoPath, recipe, ct).ConfigureAwait(false);
+        return await SaveAsync(bitmap, sourcePath, destinationPath, ct, overrides, options).ConfigureAwait(false);
+    }
+
+    private static void ThrowIfSameFile(string sourcePath, string destinationPath)
+    {
         if (string.Equals(Path.GetFullPath(sourcePath), Path.GetFullPath(destinationPath), StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException(L("无法覆盖原图，请使用其他文件名。"));
+    }
 
+    /// <summary>按配方在原分辨率渲染（没编辑过就直接解码），透明的地方铺白底。导出和放大照片（<see cref="UpscaleService"/>）共用。</summary>
+    public static async Task<SoftwareBitmap> RenderAsync(string sourcePath, string? liveVideoPath, EditRecipe? recipe, CancellationToken ct)
+    {
         SoftwareBitmap bitmap;
         if (recipe is null || recipe.IsIdentity)
         {
@@ -53,13 +56,31 @@ internal static class EditExporter
         {
             (bitmap, _, _) = await EditRenderer.RenderSourceAsync(sourcePath, liveVideoPath, recipe, (_, _) => 1.0, MaxPixels, ct).ConfigureAwait(false);
         }
+        FlattenOntoWhite(bitmap);
+        return bitmap;
+    }
+
+    /// <summary>
+    /// 把 <paramref name="bitmap"/>（已经铺好白底）存成 JPEG，搬原图 <paramref name="sourcePath"/> 的 EXIF。
+    /// </summary>
+    /// <param name="overwrite">目标已经有文件时替换；false 时报错。</param>
+    /// <param name="unpairLive">原图是 iPhone 实况照片时去掉 MakerNote（里面有配对用的编号）：新文件是普通照片，不再和那个视频配对。</param>
+    public static async Task<Result> SaveAsync(SoftwareBitmap bitmap, string sourcePath, string destinationPath,
+        CancellationToken ct, ExifOverrides? overrides = null, ExportOptions? options = null, bool overwrite = true, bool unpairLive = false)
+    {
+        ThrowIfSameFile(sourcePath, destinationPath);
+        options ??= ExportOptions.Default;
+        if (Core.SupportedFormats.TryGetFormat(Path.GetFileName(sourcePath), out var format) && Core.SupportedFormats.IsRaw(format))
+        {
+            // RAW 的 EXIF 搬不进 JPEG：至少把拍摄时间和位置写进去（docs/design/raw.md）
+            try { overrides = ExifOverrides.FillFromRaw(overrides, Core.Metadata.PhotoMetadataReader.Read(sourcePath, File.GetLastWriteTimeUtc(sourcePath))); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { }
+        }
+        overrides = options.Combine(overrides);
 
         byte[] jpeg;
-        int w, h;
-        using (bitmap)
+        var (w, h) = options.TargetSize(bitmap.PixelWidth, bitmap.PixelHeight);
         {
-            (w, h) = options.TargetSize(bitmap.PixelWidth, bitmap.PixelHeight);
-            FlattenOntoWhite(bitmap);
             using var mem = new InMemoryRandomAccessStream();
             var props = new BitmapPropertySet
             {
@@ -82,6 +103,7 @@ internal static class EditExporter
 
         bool exifCopied = false, dateLocationWritten = false, exifTooLarge = false, droppedForPrivacy = false;
         var original = ExifBlock.ReadTiff(sourcePath);
+        if (unpairLive && original is not null && MayBeLivePhoto(sourcePath)) original = ExifBlock.RemoveMakerNote(original);
         // 原图没有 EXIF：有要写的时间或位置才新建（只是去掉位置时没有可去的）
         bool needNew = overrides is { TakenAt: not null } or { Location: not null };
         var tiff = original ?? (needNew ? ExifBlock.Empty() : null);
@@ -125,9 +147,24 @@ internal static class EditExporter
         }
 
         var tmp = destinationPath + ".tmp";
-        await File.WriteAllBytesAsync(tmp, jpeg, ct).ConfigureAwait(false);
-        File.Move(tmp, destinationPath, overwrite: true);
+        try
+        {
+            await File.WriteAllBytesAsync(tmp, jpeg, ct).ConfigureAwait(false);
+            File.Move(tmp, destinationPath, overwrite);
+        }
+        catch
+        {
+            try { File.Delete(tmp); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            throw;
+        }
         return new Result(w, h, exifCopied, dateLocationWritten, exifTooLarge, droppedForPrivacy);
+    }
+
+    /// <summary>有实况照片的配对编号；读不出来时也算（宁可少带一段 MakerNote）。</summary>
+    private static bool MayBeLivePhoto(string path)
+    {
+        try { return PhotoMetadataReader.Read(path, File.GetLastWriteTimeUtc(path)).ContentId is not null; }
+        catch (Exception) { return true; }
     }
 
     /// <summary>JPEG 没有透明通道：半透明像素合成到白底（和缩略图一致）。</summary>

@@ -1,5 +1,5 @@
 {
-  "comment": "人物与宠物识别的模型（docs/design/people-pets.md 第 3、4 节、第 13 节第 0 步）。改了模型就改 version，后台会按新版本重做（photos.faces_state）。",
+  "comment": "人物与宠物识别的模型（docs/design/people-pets.md 第 3、4 节、第 13 节第 0 步）。改了模型就改 version，后台会按新版本重做（photos.faces_state）。upscaler 是放大照片用的（docs/design/upscale.md），换它不要改 version。",
   "version": 1,
   "models": [
     {
@@ -25,6 +25,12 @@
       "source": "https://huggingface.co/onnx-community/dinov2-small (onnx/model_fp16.onnx, revision 8b1f705a)", "license": "Apache-2.0",
       "sha256": "16845e153bbaf3fd1ef8a2154c454940f901f6fe8a80dd4c6c319eaecdb4d2ee", "size": 44420939,
       "input": "1x3x224x224 RGB, ImageNet mean/std", "output": "CLS token of last_hidden_state, 384-d"
+    },
+    {
+      "id": "upscaler", "file": "realesr_general_x4v3.onnx", "name": "Real-ESRGAN realesr-general-x4v3",
+      "source": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-general-x4v3.pth (converted by tools/upscale/export_model.py)", "license": "BSD-3-Clause",
+      "sha256": "e7f7652c7a2d2e924e89819b14659c70ebad27261a0abcda9c81c13f1d31f6a3", "size": 4866372,
+      "input": "1x3x320x320 RGB 0-1", "output": "1x3x1280x1280 RGB 0-1"
     }
   ]
 }

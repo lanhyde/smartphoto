@@ -1,11 +1,12 @@
-SmartPhoto 人物与宠物识别用的模型（Assets/models/，清单见 models.json）
+SmartPhoto 人物与宠物识别、放大照片用的模型（Assets/models/，清单见 models.json）
 
 - face_detection_yunet_2026may.onnx — YuNet，OpenCV Zoo（https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet），MIT License，全文见下面第 1 节
 - face_recognition_sface_2021dec.onnx — SFace，OpenCV Zoo（https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface），Apache License 2.0，全文见第 2 节
 - object_detection_yolox_2022nov.onnx — YOLOX-S（Megvii，https://github.com/Megvii-BaseDetection/YOLOX），OpenCV Zoo 转换（https://github.com/opencv/opencv_zoo/tree/main/models/object_detection_yolox），Apache License 2.0，全文见第 2 节
 - dinov2_small_fp16.onnx — DINOv2 ViT-S/14（Meta，https://huggingface.co/facebook/dinov2-small），onnx-community 导出（https://huggingface.co/onnx-community/dinov2-small 的 onnx/model_fp16.onnx），Apache License 2.0，全文见第 2 节
+- realesr_general_x4v3.onnx — Real-ESRGAN realesr-general-x4v3（Xintao Wang，https://github.com/xinntao/Real-ESRGAN），由官方权重转换成 ONNX（tools/upscale/export_model.py），BSD 3-Clause License，全文见第 3 节
 
-文件都没有改动过（sha256 见 models.json）。
+除了最后一个是转换格式得来的，文件都没有改动过（sha256 见 models.json）。
 
 ======================================================================
 1. MIT License（YuNet）
@@ -238,3 +239,37 @@ SOFTWARE.
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+======================================================================
+3. BSD 3-Clause License（Real-ESRGAN）
+======================================================================
+
+BSD 3-Clause License
+
+Copyright (c) 2021, Xintao Wang
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

@@ -120,6 +120,20 @@ public sealed class ExportPrivacyTests
     }
 
     [Fact]
+    public void RemoveMakerNote_KeepsEverythingElse()
+    {
+        var r = ExifBlock.RemoveMakerNote(ExifBlock.Patch(PhoneTiff(), 100, 80)!)!;
+        Assert.False(Contains(r, MakerNote));
+        Assert.True(Contains(r, Make));
+        Assert.True(Contains(r, Serial));
+        var dirs = Read(r);
+        var sub = dirs.OfType<ExifSubIfdDirectory>().Single();
+        Assert.False(sub.ContainsTag(ExifDirectoryBase.TagMakernote));
+        Assert.Equal(ExifBuilder.DateTaken, sub.GetString(ExifDirectoryBase.TagDateTimeOriginal));
+        Assert.True(dirs.OfType<GpsDirectory>().Single().ContainsTag(GpsDirectory.TagLatitude));
+    }
+
+    [Fact]
     public void RemoveDeviceInfo_WithNothingToRemove_StillValid()
     {
         var r = ExifBlock.RemoveDeviceInfo(ExifBlock.Empty())!;

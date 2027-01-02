@@ -42,10 +42,11 @@ public sealed partial class PhotoViewer
         ExportVideoItem.Visibility = CanExportVideo ? Visibility.Visible : Visibility.Collapsed;
         SaveFrameItem.Visibility = CanSaveVideoFrame ? Visibility.Visible : Visibility.Collapsed;
         SubjectItem.Visibility = CanCutout && !_subjectOpen ? Visibility.Visible : Visibility.Collapsed;
+        UpscaleItem.Visibility = CanUpscale ? Visibility.Visible : Visibility.Collapsed;
         // 什么都不能做（最近删除、图库外的文件）：不弹空菜单
         if (CopyEditItem.Visibility == Visibility.Collapsed && PasteEditItem.Visibility == Visibility.Collapsed
             && SlideshowItem.Visibility == Visibility.Collapsed && CardItem.Visibility == Visibility.Collapsed
-            && SubjectItem.Visibility == Visibility.Collapsed
+            && SubjectItem.Visibility == Visibility.Collapsed && UpscaleItem.Visibility == Visibility.Collapsed
             && ExportVideoItem.Visibility == Visibility.Collapsed && SaveFrameItem.Visibility == Visibility.Collapsed)
             ((MenuFlyout)sender).Hide();
     }

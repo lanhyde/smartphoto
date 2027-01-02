@@ -367,7 +367,14 @@ public static class ExifBlock
     /// 去掉相机和设备信息（品牌型号、镜头、序列号、MakerNote 等），拍摄时间和曝光参数保留。
     /// 去掉的值清零后再断开，文件里不留痕迹。返回新的副本；结构不认识时 null。
     /// </summary>
-    public static byte[]? RemoveDeviceInfo(byte[] tiff)
+    public static byte[]? RemoveDeviceInfo(byte[] tiff) => RemoveTags(tiff, s_deviceTags0, s_deviceTagsExif);
+
+    /// <summary>
+    /// 只去掉 MakerNote（iPhone 的里面有实况照片的配对编号）。返回新的副本；结构不认识时 null。
+    /// </summary>
+    public static byte[]? RemoveMakerNote(byte[] tiff) => RemoveTags(tiff, [], [0x927C]);
+
+    private static byte[]? RemoveTags(byte[] tiff, ushort[] tags0, ushort[] tagsExif)
     {
         if (!IsTiff(tiff)) return null;
         try
@@ -375,15 +382,15 @@ public static class ExifBlock
             var t = (byte[])tiff.Clone();
             bool le = t[0] == 'I';
             int ifd0 = (int)U32(t, 4, le);
-            ZeroEntries(t, ifd0, le, s_deviceTags0);
+            ZeroEntries(t, ifd0, le, tags0);
             int exif = FindEntry(t, ifd0, TagExifIfd, le) is { } x ? (int)U32(t, x + 8, le) : 0;
-            if (exif >= 8 && exif + 2 <= t.Length) ZeroEntries(t, exif, le, s_deviceTagsExif);
+            if (exif >= 8 && exif + 2 <= t.Length) ZeroEntries(t, exif, le, tagsExif);
             else exif = 0;
 
             var w = new TiffWriter(t);
             var add0 = new Dictionary<ushort, byte[]>();
-            if (exif > 0) add0[TagExifIfd] = w.LongEntry(TagExifIfd, (uint)w.RewriteIfd(exif, [], s_deviceTagsExif));
-            w.W32(4, (uint)w.RewriteIfd(ifd0, add0, s_deviceTags0));
+            if (exif > 0) add0[TagExifIfd] = w.LongEntry(TagExifIfd, (uint)w.RewriteIfd(exif, [], tagsExif));
+            w.W32(4, (uint)w.RewriteIfd(ifd0, add0, tags0));
             return w.ToArray();
         }
         catch (ArgumentOutOfRangeException) { return null; }

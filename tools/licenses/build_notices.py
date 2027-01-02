@@ -76,6 +76,8 @@ MODELS_BUNDLED = [
      "https://github.com/Megvii-BaseDetection/YOLOX"),
     ("DINOv2 ViT-S/14 (dinov2_small_fp16.onnx)", "Apache-2.0", "Meta Platforms, Inc.; ONNX export by onnx-community",
      "https://huggingface.co/facebook/dinov2-small"),
+    ("Real-ESRGAN realesr-general-x4v3 (upscale photo, realesr_general_x4v3.onnx)", "BSD-3-Clause",
+     "Copyright (c) 2021, Xintao Wang; converted to ONNX for SmartPhoto", "https://github.com/xinntao/Real-ESRGAN"),
 ]
 MODELS_DOWNLOADED = [
     ("OpenCLIP XLM-RoBERTa base ViT-B/32 (search by content, visual look up)", "MIT",
@@ -186,7 +188,7 @@ def main():
     out.append(rule("2. AI models included with the app"))
     for name, lic, holder, url in MODELS_BUNDLED:
         out.append(f"- {name} - {lic}\n  {holder}\n  {url}")
-    out.append("\nThe model files are unmodified (checksums in Assets/models/models.json).")
+    out.append("\nThe model files are unmodified, except that Real-ESRGAN was converted from the released PyTorch weights\nto ONNX (checksums in Assets/models/models.json).")
 
     out.append(rule("3. AI models downloaded when you turn a feature on"))
     out.append("Downloaded from https://huggingface.co/promisecode81/smartphoto-scene-models,\n"
@@ -221,7 +223,8 @@ def main():
     out.append(apache_text())
 
     out.append(rule("License text: BSD 3-Clause License"))
-    out.append("Applies to MapLibre GL JS (Copyright (c) 2023, MapLibre contributors), Microsoft.Web.WebView2\n"
+    out.append("Applies to Real-ESRGAN (Copyright (c) 2021, Xintao Wang), MapLibre GL JS (Copyright (c) 2023,\n"
+               "MapLibre contributors), Microsoft.Web.WebView2\n"
                "(Copyright (C) Microsoft Corporation) and XmpCore (Copyright (c) 1999 - 2007, Adobe Systems Incorporated).\n")
     out.append(BSD3_TEXT)
 

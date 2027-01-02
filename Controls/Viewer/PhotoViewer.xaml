@@ -39,6 +39,10 @@
                         <MenuFlyoutItem x:Name="SubjectItem" Text="{l:T Text='提取主体'}" Click="SubjectMenu_Click" KeyboardAcceleratorTextOverride="S">
                             <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8B3;" /></MenuFlyoutItem.Icon>
                         </MenuFlyoutItem>
+                        <!-- 放大照片（docs/design/upscale.md） -->
+                        <MenuFlyoutItem x:Name="UpscaleItem" Text="{l:T Text='放大照片…'}" Click="Upscale_Click">
+                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE740;" /></MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
                         <!-- 视频（docs/design/video-edit.md 第 9 节） -->
                         <MenuFlyoutItem x:Name="SaveFrameItem" Text="{l:T Text='将此帧保存为照片'}" Click="SaveFrameItem_Click">
                             <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE722;" /></MenuFlyoutItem.Icon>

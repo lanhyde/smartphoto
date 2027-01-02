@@ -47,7 +47,8 @@ public sealed class FaceModelTests
         var (version, models) = FaceModels.ReadManifest(ModelDir(), verifyHashes: true);
         Assert.True(version >= 1);
         Assert.Equal(
-            [FaceModels.FaceDetectorId, FaceModels.FaceEmbedderId, FaceModels.PetDetectorId, FaceModels.PetEmbedderId],
+            [FaceModels.FaceDetectorId, FaceModels.FaceEmbedderId, FaceModels.PetDetectorId, FaceModels.PetEmbedderId,
+             Core.Upscaling.UpscaleModel.ModelId],
             models.Select(m => m.Id).ToArray());
     }
 
