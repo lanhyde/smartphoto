@@ -10,6 +10,7 @@ using Microsoft.UI.Xaml.Media;
 using SmartPhoto.Core.Ocr;
 using SmartPhoto.Core.Timeline;
 using Windows.ApplicationModel.DataTransfer;
+using SmartPhoto.ViewModels;
 
 namespace SmartPhoto.Controls.Viewer;
 
@@ -41,7 +42,7 @@ public sealed partial class PhotoViewer
     }
 
     private bool CanShowText => IsOpen && !_closing && _current >= 0 && _current < _index.Count
-                                && !_index.Photos[_current].IsVideo && _ocrGetter is not null;
+                                && !_index.Photos[_current].IsVideo && _ocrGetter is not null && AppPurpose.IsFull;
 
     private void TextButton_Click(object sender, RoutedEventArgs e)
     {
@@ -71,7 +72,7 @@ public sealed partial class PhotoViewer
         _textCts?.Cancel();
         _textRecord = null;
         HideTextBoxes();
-        TextButton.Visibility = photo.IsVideo || _ocrGetter is null ? Visibility.Collapsed : Visibility.Visible;
+        TextButton.Visibility = photo.IsVideo || _ocrGetter is null || AppPurpose.IsSimple ? Visibility.Collapsed : Visibility.Visible;
         if (photo.IsVideo) { SetTextOpen(false); return; }
         if (_textOpen) _ = LoadTextAsync();
     }

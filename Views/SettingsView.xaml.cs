@@ -42,7 +42,6 @@ public sealed partial class SettingsView : UserControl
         RetouchModelLink.NavigateUri = new Uri(MainViewModel.RetouchModelPageUrl);
         CutoutModelLink.NavigateUri = new Uri(MainViewModel.CutoutModelPageUrl);
         ColorizeModelLink.NavigateUri = new Uri(MainViewModel.ColorizeModelPageUrl);
-        CartoonPanel.Visibility = Imaging.CartoonService.IsAvailable ? Visibility.Visible : Visibility.Collapsed;
         CartoonModelLink.NavigateUri = new Uri(CartoonModelInstaller.PageUrl);
         ToolTipService.SetToolTip(CartoonImportButton,
             L("无法下载时：请在 Hugging Face 的模型包页面手动下载以下文件，放入同一文件夹，然后从此处导入。") + "\n\n" + CartoonModelInstaller.FileNames);
@@ -141,6 +140,32 @@ public sealed partial class SettingsView : UserControl
         if (on) await Vm.LocalSend.StartAsync();
         else Vm.LocalSend.Stop();
         UpdateLocalSend();
+    }
+
+    // ---------------- 用途（docs/design/update-and-purpose.md 第 4、5 节） ----------------
+
+    private bool _syncingPurpose;
+
+    /// <summary>选了另一种用途（true = 简单）。主窗口去换；要先问功能、又取消了的，由 <see cref="ApplyPurpose"/> 选回来。</summary>
+    public event EventHandler<bool>? PurposeRequested;
+
+    /// <summary>跟着现在的用途：选中哪一个，哪些页和哪几块显示。</summary>
+    public void ApplyPurpose()
+    {
+        _syncingPurpose = true;
+        PurposeButtons.SelectedIndex = AppPurpose.IsSimple ? 1 : 0;
+        _syncingPurpose = false;
+        var full = AppPurpose.IsFull ? Visibility.Visible : Visibility.Collapsed;
+        OcrTab.Visibility = PeopleTab.Visibility = MapTab.Visibility = SceneSection.Visibility = full;
+        SearchTab.Content = AppPurpose.IsFull ? L("搜索") : L("AI 模型");   // 简单用途里这一页只剩编辑器用的模型
+        CartoonPanel.Visibility = Imaging.CartoonService.IsAvailable ? full : Visibility.Collapsed;
+    }
+
+    private void Purpose_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_syncingPurpose || Vm is null || PurposeButtons.SelectedIndex < 0) return;
+        bool simple = PurposeButtons.SelectedIndex == 1;
+        if (simple != AppPurpose.IsSimple) PurposeRequested?.Invoke(this, simple);
     }
 
     private void Tabs_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
@@ -881,9 +906,31 @@ public sealed partial class SettingsView : UserControl
     private void SupportPage_Click(Microsoft.UI.Xaml.Documents.Hyperlink sender, Microsoft.UI.Xaml.Documents.HyperlinkClickEventArgs args) =>
         OpenWithShell($"{SiteBase}support/{SitePageLanguage(all: false)}.html");
 
-    // MSI 版不会自己更新：打开下载页（应用本身不联网查，docs/design/release.md 第 13.4 节）。Store 版由 Store 更新，不显示
-    private void CheckUpdate_Click(Microsoft.UI.Xaml.Documents.Hyperlink sender, Microsoft.UI.Xaml.Documents.HyperlinkClickEventArgs args) =>
-        OpenWithShell($"{SiteBase}download/{SitePageLanguage(all: false)}.html");
+    /// <summary>用浏览器打开下载页。网址写在应用里，不用 GitHub 返回的（docs/design/update-and-purpose.md 第 3 节）。</summary>
+    internal static void OpenDownloadPage() => OpenWithShell($"{SiteBase}download/{SitePageLanguage(all: false)}.html");
+
+    private void UpdateOpen_Click(object sender, RoutedEventArgs e) => OpenDownloadPage();
+
+    private void UpdateSwitch_Toggled(object sender, RoutedEventArgs e) => AppSettings.UpdateCheckEnabled = UpdateSwitch.IsOn;
+
+    private async void CheckUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        CheckUpdateButton.IsEnabled = false;
+        UpdateOpenLink.Visibility = Visibility.Collapsed;
+        UpdateResultText.Text = L("正在检查…");
+        try
+        {
+            var (ok, newer) = await Platform.UpdateService.CheckNowAsync();
+            UpdateResultText.Text = !ok ? L("无法连接到 GitHub，请稍后重试。") : newer is { } v ? L($"有新版本 {v}。") : L("已是最新版本。");
+            UpdateOpenLink.Visibility = !ok || newer is not null ? Visibility.Visible : Visibility.Collapsed;
+        }
+        catch (Exception ex)
+        {
+            App.LogCrash("检查新版本", ex);
+            UpdateResultText.Text = "";
+        }
+        finally { CheckUpdateButton.IsEnabled = true; }
+    }
 
     // 支持开发：用浏览器打开 GitHub Sponsors（docs/design/open-source.md 第 6 节）
     private void Sponsor_Click(object sender, RoutedEventArgs e) =>
@@ -935,11 +982,10 @@ public sealed partial class SettingsView : UserControl
     {
         var v = SmartPhoto.Platform.AppInfo.Version;   // 不打包（MSI 版）时读 exe 的文件版本
         VersionText.Text = L($"版本 {v.Major}.{v.Minor}.{v.Build}.{v.Revision}");
-        if (SmartPhoto.Platform.AppInfo.IsPackaged)
+        if (Platform.UpdateService.IsAvailable)
         {
-            // Run / Hyperlink 没有 Visibility：打包版直接从段落里拿掉
-            AboutLinks.Inlines.Remove(CheckUpdateLink);
-            AboutLinks.Inlines.Remove(CheckUpdateGap);
+            UpdatePanel.Visibility = Visibility.Visible;
+            UpdateSwitch.IsOn = AppSettings.UpdateCheckEnabled;
         }
         if (MusicCreditsList.Children.Count > 0) return;
         foreach (var t in MainViewModel.MusicTracks)

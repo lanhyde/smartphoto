@@ -342,6 +342,58 @@ public static class AppSettings
         set => Set(nameof(SetupResumePage), value);
     }
 
+    // ---------------- 用途（docs/design/update-and-purpose.md 第 4、5 节） ----------------
+
+    /// <summary>「简单看图和调色」。用 <see cref="AppPurpose"/> 读和改。</summary>
+    public static bool SimpleMode
+    {
+        get => Get<bool>(nameof(SimpleMode));
+        set => Set(nameof(SimpleMode), value);
+    }
+
+    /// <summary>向导里选了简单用途，还没问过要开哪些功能：第一次换到「完整功能」时问。</summary>
+    public static bool FeaturesNotChosen
+    {
+        get => Get<bool>(nameof(FeaturesNotChosen));
+        set => Set(nameof(FeaturesNotChosen), value);
+    }
+
+    // ---------------- 检查新版本（docs/design/update-and-purpose.md） ----------------
+
+    public static bool UpdateCheckEnabled
+    {
+        get => Get<object>(nameof(UpdateCheckEnabled)) is not bool b || b;
+        set => Set(nameof(UpdateCheckEnabled), value);
+    }
+
+    /// <summary>已经告诉过用户会联网检查。没告诉过之前不自动查。</summary>
+    public static bool UpdateCheckAnnounced
+    {
+        get => Get<bool>(nameof(UpdateCheckAnnounced));
+        set => Set(nameof(UpdateCheckAnnounced), value);
+    }
+
+    /// <summary>更新检查记住的东西（开关用 <see cref="UpdateCheckEnabled"/> 改，这里只读）。</summary>
+    public static Core.Updates.UpdateState Updates
+    {
+        get
+        {
+            static DateTime? Time(string key) => Get<long>(key) is > 0 and var t && t <= DateTime.MaxValue.Ticks ? new DateTime(t, DateTimeKind.Utc) : null;
+            static Version? Number(string key) => Core.Updates.UpdateCheck.ParseVersion(Get<string>(key));
+            return new(UpdateCheckEnabled, Time("UpdateLastCheck"),
+                Number("UpdateLatest") is { } v && Time("UpdateLatestPublished") is { } at ? new(v, at) : null,
+                Number("UpdateSkipped"), Time("UpdateSnoozedUntil"));
+        }
+        set
+        {
+            Set("UpdateLastCheck", value.LastCheckUtc?.Ticks ?? 0L);
+            Set("UpdateLatest", value.Latest?.Version.ToString() ?? "");
+            Set("UpdateLatestPublished", value.Latest?.PublishedUtc.Ticks ?? 0L);
+            Set("UpdateSkipped", value.Skipped?.ToString() ?? "");
+            Set("UpdateSnoozedUntil", value.SnoozedUntilUtc?.Ticks ?? 0L);
+        }
+    }
+
     // ---------------- 备份（docs/design/backup.md） ----------------
 
     /// <summary>上次备份到哪个文件夹（下次默认还用它，增量靠它）。</summary>

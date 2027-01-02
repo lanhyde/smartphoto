@@ -53,7 +53,7 @@ public sealed partial class PhotoViewer
         ImageHost.SizeChanged += (_, _) => LayoutLookupBox();
     }
 
-    private bool CanLookup => IsOpen && !_closing && _current >= 0 && _current < _index.Count && _lookup is not null
+    private bool CanLookup => IsOpen && !_closing && _current >= 0 && _current < _index.Count && _lookup is not null && AppPurpose.IsFull
                               && !_index.Photos[_current].IsVideo && !IsLoose(_current) && !IsTrashMode;
 
     private void LookupButton_Click(object sender, RoutedEventArgs e)
@@ -89,7 +89,7 @@ public sealed partial class PhotoViewer
         _lookupResult = null;
         _lookupPhotoId = -1;
         HideLookupBox();
-        bool can = _lookup is not null && !photo.IsVideo && !FolderView.IsLoose(photo) && !IsTrashMode;
+        bool can = _lookup is not null && AppPurpose.IsFull && !photo.IsVideo && !FolderView.IsLoose(photo) && !IsTrashMode;
         LookupButton.Visibility = can ? Visibility.Visible : Visibility.Collapsed;
         _ = UpdateLookupRowAsync(photo.Id, can);
         if (!can) { SetLookupOpen(false); return; }

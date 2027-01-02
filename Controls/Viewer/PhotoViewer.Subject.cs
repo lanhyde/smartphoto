@@ -13,6 +13,7 @@ using SmartPhoto.Core.Cutout;
 using SmartPhoto.Imaging;
 using Windows.System;
 using Windows.UI.Core;
+using SmartPhoto.ViewModels;
 
 namespace SmartPhoto.Controls.Viewer;
 
@@ -44,7 +45,7 @@ public sealed partial class PhotoViewer
     /// <summary>「用在贺卡」：(照片 id, 贴纸图) → 主窗口关掉大图、用这张照片做贺卡、把贴纸加上去。</summary>
     public event EventHandler<(long PhotoId, CutoutBitmap Sticker)>? StickerCardRequested;
 
-    private bool CanCutout => CanEdit && !IsTrashMode;
+    private bool CanCutout => CanEdit && !IsTrashMode && AppPurpose.IsFull;
 
     private SubjectPickState Pick => _pickState ??= new SubjectPickState(SubjectLayer, SubjectRibbonLayer);
     private HashSet<int> _selected => Pick.Selected;

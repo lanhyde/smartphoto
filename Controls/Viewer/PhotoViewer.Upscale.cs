@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
+using SmartPhoto.ViewModels;
 
 namespace SmartPhoto.Controls.Viewer;
 
@@ -10,7 +11,7 @@ namespace SmartPhoto.Controls.Viewer;
 public sealed partial class PhotoViewer
 {
     /// <summary>图库里的静态照片；视频、最近删除、图库外的文件不行。</summary>
-    private bool CanUpscale => CanEdit && !IsTrashMode && !IsLoose(_current) && !_index.Photos[_current].IsVideo;
+    private bool CanUpscale => AppPurpose.IsFull && CanEdit && !IsTrashMode && !IsLoose(_current) && !_index.Photos[_current].IsVideo;
 
     private async void Upscale_Click(object sender, RoutedEventArgs e)
     {

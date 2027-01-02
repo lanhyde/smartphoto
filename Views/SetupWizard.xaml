@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<!-- 第一次打开的向导（docs/design/i18n-setup-wizard.md 第 2 节、第 10 节第 7–9 条）：语言 → 照片文件夹 → 功能 → 完成 -->
+<!-- 第一次打开的向导（docs/design/i18n-setup-wizard.md 第 2 节、第 10 节第 7–9 条）：语言 → 用途（docs/design/update-and-purpose.md）→ 照片文件夹 → 功能（只有完整功能）→ 完成 -->
 <UserControl
     x:Class="SmartPhoto.Views.SetupWizard"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -31,7 +31,31 @@
                                Text="{l:T Text='简体中文以外的文字由 AI 翻译，可能存在不自然之处，欢迎指正。'}" />
                 </StackPanel>
 
-                <!-- 2. 照片文件夹 -->
+                <!-- 2. 用途（docs/design/update-and-purpose.md 第 4 节） -->
+                <StackPanel x:Name="PurposePage" Spacing="12" Visibility="Collapsed">
+                    <TextBlock Text="{l:T Text='您想如何使用 SmartPhoto？'}" FontSize="28" FontWeight="Bold" TextWrapping="Wrap"
+                               Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                    <RadioButtons x:Name="PurposeButtons" SelectionChanged="Purpose_SelectionChanged" SelectedIndex="0">
+                        <RadioButton x:Name="PurposeButtonsFull" AutomationProperties.Name="{l:T Text='完整功能'}">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="{l:T Text='完整功能'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                                                       Text="{l:T Text='另有人物与宠物、按内容搜索、文字识别、精选回忆、地图、贺卡和 AI 工具。'}" />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="PurposeButtonsSimple" AutomationProperties.Name="{l:T Text='简单看图和调色'}">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="{l:T Text='简单看图和调色'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                                                       Text="{l:T Text='浏览、整理和编辑照片。界面更简洁，不在后台分析照片。'}" />
+                            </StackPanel>
+                        </RadioButton>
+                    </RadioButtons>
+                    <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                               Text="{l:T Text='以后可以随时在「设置 › 外观」中切换。'}" />
+                </StackPanel>
+
+                <!-- 3. 照片文件夹 -->
                 <StackPanel x:Name="FoldersPage" Spacing="12" Visibility="Collapsed">
                     <TextBlock Text="{l:T Text='照片存放在哪里？'}" FontSize="28" FontWeight="Bold" TextWrapping="Wrap"
                                Foreground="{ThemeResource AppTextPrimaryBrush}" />
@@ -44,7 +68,7 @@
                     <Button Content="{l:T Text='添加文件夹…'}" Click="AddFolder_Click" />
                 </StackPanel>
 
-                <!-- 3. 功能 -->
+                <!-- 4. 功能 -->
                 <StackPanel x:Name="FeaturesPage" Spacing="12" Visibility="Collapsed">
                     <TextBlock Text="{l:T Text='需要使用哪些功能？'}" FontSize="28" FontWeight="Bold" TextWrapping="Wrap"
                                Foreground="{ThemeResource AppTextPrimaryBrush}" />
@@ -81,13 +105,21 @@
                                Text="{l:T Text='修图、提取主体和老照片上色所需的模型将在首次使用时下载，现在无需选择。'}" />
                 </StackPanel>
 
-                <!-- 4. 完成 -->
+                <!-- 5. 完成 -->
                 <StackPanel x:Name="DonePage" Spacing="12" Visibility="Collapsed">
                     <TextBlock Text="{l:T Text='准备就绪'}" FontSize="28" FontWeight="Bold" TextWrapping="Wrap"
                                Foreground="{ThemeResource AppTextPrimaryBrush}" />
                     <TextBlock x:Name="SummaryText" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}" />
                     <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
                                Text="{l:T Text='如需定期将照片备份到移动硬盘，可使用侧边栏中的「备份」。'}" />
+                    <!-- 检查新版本（docs/design/update-and-purpose.md）：只有安装包版有 -->
+                    <StackPanel x:Name="UpdatePanel" Spacing="12" Visibility="Collapsed">
+                        <CheckBox x:Name="UpdateCheckBox" IsChecked="True" Margin="0,8,0,0">
+                            <TextBlock Text="{l:T Text='自动检查新版本'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        </CheckBox>
+                        <TextBlock FontSize="13" TextWrapping="Wrap" Margin="28,-8,0,0" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                                   Text="{l:T Text='每天最多检查一次，仅从 GitHub 读取公开的版本号，不发送照片或使用情况。发现新版本时仅提示，不会自动安装。'}" />
+                    </StackPanel>
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>
@@ -95,8 +127,7 @@
         <!-- 下面一排按钮 -->
         <Border Grid.Row="1" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource AppDividerBrush}" Padding="32,12">
             <Grid MaxWidth="640">
-                <Button x:Name="SkipButton" Content="{l:T Text='跳过'}" Click="Skip_Click"
-                        ToolTipService.ToolTip="{l:T Text='不添加文件夹，其他均使用默认设置。以后均可在「设置」中更改。'}" />
+                <Button x:Name="SkipButton" Content="{l:T Text='跳过'}" Click="Skip_Click" />
                 <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
                     <Button x:Name="BackButton" Content="{l:T Text='上一步'}" Click="Back_Click" />
                     <Button x:Name="NextButton" Content="{l:T Text='下一步'}" Click="Next_Click" Style="{StaticResource AccentButtonStyle}" />

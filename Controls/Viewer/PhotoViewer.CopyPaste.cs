@@ -2,6 +2,7 @@ using System;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Windows.System;
+using SmartPhoto.ViewModels;
 
 namespace SmartPhoto.Controls.Viewer;
 
@@ -37,7 +38,7 @@ public sealed partial class PhotoViewer
         SlideshowItem.Visibility = SlideshowRequested is not null && !IsTrashMode && _current >= 0 && !IsLoose(_current)
             ? Visibility.Visible : Visibility.Collapsed;
         // 贺卡（docs/design/greeting-cards.md）：图库里的照片（不是视频）
-        CardItem.Visibility = CardRequested is not null && !IsTrashMode && _current >= 0 && _current < _index.Count && !IsLoose(_current)
+        CardItem.Visibility = AppPurpose.IsFull && CardRequested is not null && !IsTrashMode && _current >= 0 && _current < _index.Count && !IsLoose(_current)
             && !_index.Photos[_current].IsVideo ? Visibility.Visible : Visibility.Collapsed;
         ExportVideoItem.Visibility = CanExportVideo ? Visibility.Visible : Visibility.Collapsed;
         SaveFrameItem.Visibility = CanSaveVideoFrame ? Visibility.Visible : Visibility.Collapsed;

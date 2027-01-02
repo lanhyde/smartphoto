@@ -168,7 +168,7 @@ public sealed partial class MainViewModel
             catch (Exception ex) { App.LogCrash("内容分析结果", ex); }
         }, null);
         // 扫描、导入、补缩略图、重复分析、文字识别、人物识别都闲下来以后做；私密相册在移动时也停（第 6 节）
-        s.IsPaused = () => IsScanning || ImportBusy() || _vaultBusy || Thumbnails.GetStats().IsBackgroundRunning
+        s.IsPaused = () => AppPurpose.IsSimple || IsScanning || ImportBusy() || _vaultBusy || Thumbnails.GetStats().IsBackgroundRunning
                            || Duplicates?.Status.Phase is not (null or DuplicateAnalysisPhase.Idle)
                            || Ocr?.Status.Phase is not (null or OcrPhase.Idle)
                            || Faces?.Status.Phase is not (null or FacePhase.Idle or FacePhase.Off or FacePhase.Unavailable);
@@ -214,7 +214,8 @@ public sealed partial class MainViewModel
         }
         SceneStatus = FormatSceneStatus(s.Status, s.ModelVersion is null ? null : _sceneStats) + await FormatLookupStatusAsync();
         // 没开也说一声（docs/design/i18n-setup-wizard.md 第 10 节第 8 条：不藏，告诉人在哪里打开）
-        SceneSearchNote = !s.Enabled ? L("按内容搜索未开启，可在设置 › 搜索中开启")
+        SceneSearchNote = AppPurpose.IsSimple ? ""
+            : !s.Enabled ? L("按内容搜索未开启，可在设置 › 搜索中开启")
             : !SceneModelInstalled ? (SceneModelBusy ? L("按内容搜索的模型包仍在下载") : L("如需按照片内容搜索，请先在设置 › 搜索中下载模型包"))
             : s.ModelVersion is not null && _sceneStats is { Pending: > 0 } st ? L($"仍有 {st.Pending:N0} 张照片未完成分析，结果可能不完整")
             : "";
@@ -227,6 +228,7 @@ public sealed partial class MainViewModel
         {
             ScenePhase.Loading => L("正在加载模型"),
             ScenePhase.Analyzing => L($"正在分析 {s.Done:N0} / {s.Total:N0}"),
+            ScenePhase.Waiting when AppPurpose.IsSimple => L("已暂停（当前用途为「简单看图和调色」）"),
             ScenePhase.Waiting => L($"等待扫描、缩略图、重复分析、文字识别或人物识别完成后继续（{s.Done:N0} / {s.Total:N0}）"),
             ScenePhase.Unavailable => s.LastError is null ? L("模型包尚未下载") : L("不可用"),
             _ => L("空闲"),

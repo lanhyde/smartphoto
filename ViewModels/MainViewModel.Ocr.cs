@@ -46,7 +46,7 @@ public sealed partial class MainViewModel
             try { _lastOcrStatsRead = default; OcrResultsChanged?.Invoke(this, EventArgs.Empty); }
             catch (Exception ex) { App.LogCrash("文字识别结果", ex); }
         }, null);
-        o.IsPaused = () => IsScanning || ImportBusy() || _vaultBusy || Thumbnails.GetStats().IsBackgroundRunning
+        o.IsPaused = () => AppPurpose.IsSimple || IsScanning || ImportBusy() || _vaultBusy || Thumbnails.GetStats().IsBackgroundRunning
                            || Duplicates?.Status.Phase is not (null or DuplicateAnalysisPhase.Idle);
         var languages = AppSettings.OcrLanguages;
         o.Languages = () => languages;
@@ -106,7 +106,7 @@ public sealed partial class MainViewModel
             finally { _readingOcrStats = false; }
         }
         OcrStatus = FormatOcrStatus(o.Status, _ocrStats, _ocrLanguages);
-        OcrSearchNote = _ocrLanguages.Count > 0 && _ocrStats is { Pending: > 0 } st
+        OcrSearchNote = AppPurpose.IsFull && _ocrLanguages.Count > 0 && _ocrStats is { Pending: > 0 } st
             ? L($"照片中的文字仍在识别（{st.Done + st.Failed:N0} / {st.Photos:N0}）")
             : "";
     }
@@ -117,6 +117,7 @@ public sealed partial class MainViewModel
         var head = s.Phase switch
         {
             OcrPhase.Recognizing => L($"正在识别 {s.Done:N0} / {s.Total:N0}"),
+            OcrPhase.Waiting when AppPurpose.IsSimple => L("已暂停（当前用途为「简单看图和调色」）"),
             OcrPhase.Waiting => L($"等待扫描、缩略图或重复分析完成后继续（{s.Done:N0} / {s.Total:N0}）"),
             _ => L("空闲"),
         };

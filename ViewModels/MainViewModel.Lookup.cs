@@ -27,7 +27,7 @@ public sealed partial class MainViewModel
             catch (Exception ex) { App.LogCrash("视觉查询结果", ex); }
         }, null);
         // 场景分析在做（或者等别的做完）时也等着：认东西要它的特征
-        l.IsPaused = () => Scene is { } s && (s.IsPaused() || s.Status.Phase is ScenePhase.Loading or ScenePhase.Analyzing or ScenePhase.Waiting);
+        l.IsPaused = () => AppPurpose.IsSimple || Scene is { } s && (s.IsPaused() || s.Status.Phase is ScenePhase.Loading or ScenePhase.Analyzing or ScenePhase.Waiting);
         l.DocumentPrompts = DocumentPromptsFor;
         if (Scene is { } scene) scene.ResultsChanged += (_, _) => l.Request();
         l.Request();
@@ -72,6 +72,7 @@ public sealed partial class MainViewModel
         var head = s.Phase switch
         {
             LookupPhase.Analyzing => L($"正在识别 {s.Done:N0} / {s.Total:N0}"),
+            LookupPhase.Waiting when AppPurpose.IsSimple => L("已暂停（当前用途为「简单看图和调色」）"),
             LookupPhase.Waiting => L($"等待内容分析完成后继续（{s.Done:N0} / {s.Total:N0}）"),
             LookupPhase.Unavailable => s.LastError ?? L("需要先下载按内容搜索的模型包"),
             _ => L("空闲"),

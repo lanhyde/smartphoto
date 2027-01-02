@@ -96,7 +96,30 @@
 
         <!-- 诊断：扫描 / 缩略图统计、缓存、数据库路径、崩溃日志 -->
         <!-- 外观：颜色模式。大图浏览和编辑器始终是深色 -->
-        <StackPanel x:Name="AppearancePanel" Grid.Row="2" Visibility="Collapsed" Spacing="6" Padding="0,0,0,24">
+        <ScrollViewer x:Name="AppearancePanel" Grid.Row="2" Visibility="Collapsed" Margin="0,0,-28,0" Padding="0,0,28,0">
+        <StackPanel Spacing="6" Padding="0,0,0,24">
+            <!-- 用途（docs/design/update-and-purpose.md 第 4、5 节）：马上生效，不删数据 -->
+            <TextBlock Text="{l:T Text='用途'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+            <RadioButtons x:Name="PurposeButtons" SelectionChanged="Purpose_SelectionChanged">
+                <RadioButton x:Name="PurposeButtonsFull" AutomationProperties.Name="{l:T Text='完整功能'}">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="{l:T Text='完整功能'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                                               Text="{l:T Text='另有人物与宠物、按内容搜索、文字识别、精选回忆、地图、贺卡和 AI 工具。'}" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="PurposeButtonsSimple" AutomationProperties.Name="{l:T Text='简单看图和调色'}">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="{l:T Text='简单看图和调色'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                                               Text="{l:T Text='浏览、整理和编辑照片。界面更简洁，不在后台分析照片。'}" />
+                    </StackPanel>
+                </RadioButton>
+            </RadioButtons>
+            <TextBlock TextWrapping="Wrap" FontSize="13" MaxWidth="640" HorizontalAlignment="Left" Margin="0,4,0,20"
+                       Foreground="{ThemeResource AppTextSecondaryBrush}"
+                       Text="{l:T Text='切换用途不会删除任何数据。已识别的人物、名字和文字均会保留，切换回「完整功能」后即可继续使用。'}" />
+
             <TextBlock Text="{l:T Text='颜色模式'}" Style="{StaticResource BodyStrongTextBlockStyle}" />
             <RadioButtons x:Name="ColorModeButtons" SelectionChanged="ColorMode_SelectionChanged">
                 <RadioButton Content="{l:T Text='跟随系统'}" />
@@ -118,6 +141,7 @@
                        Foreground="{ThemeResource AppTextSecondaryBrush}"
                        Text="{l:T Text='简体中文以外的文字由 AI 翻译，可能存在不自然之处，欢迎指正。'}" />
         </StackPanel>
+        </ScrollViewer>
 
         <!-- 默认应用：Windows 不让应用自己设默认，只能把用户带到系统设置里 -->
         <StackPanel x:Name="DefaultAppPanel" Grid.Row="2" Visibility="Collapsed" Spacing="6" Padding="0,0,0,24">
@@ -211,6 +235,7 @@
         <!-- 搜索：按照片内容搜索的开关、模型包、进度（式样书 docs/design/scene-search.md 第 7 节、第 13 节「下载来源」） -->
         <ScrollViewer x:Name="SearchPanel" Grid.Row="2" Visibility="Collapsed" Margin="0,0,-28,0" Padding="0,0,28,0">
             <StackPanel Spacing="8" Padding="0,0,0,24" MaxWidth="640" HorizontalAlignment="Left">
+                <StackPanel x:Name="SceneSection" Spacing="8">
                 <ToggleSwitch x:Name="SceneSwitch" Header="{l:T Text='按照片内容搜索'}" OnContent="{l:T Text='开'}" OffContent="{l:T Text='关'}" Toggled="SceneSwitch_Toggled" />
                 <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
                            Text="{l:T Text='在搜索框中输入「猫」「海边」「生日蛋糕」「ラーメン」「beach」等词语，即可按照片中拍摄的内容查找。支持中文、日文和英文，并与地名、文件夹名称、照片中的文字一起搜索。'}" />
@@ -244,6 +269,7 @@
                 <CheckBox x:Name="LookupWikiCheck" Content="{l:T Text='在查询面板中显示「在维基百科中查看」'}" Click="LookupWikiCheck_Click"
                           ToolTipService.ToolTip="{l:T Text='点击后才会用浏览器打开该名称的维基百科页面，仅发送名称。'}" />
 
+                </StackPanel>
                 <!-- 修补模型（docs/design/retouch.md 第 1 节第 7 条）：和场景模型放在一起 -->
                 <TextBlock Text="{l:T Text='修补模型（用于编辑器「修补」页）'}" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,24,0,0" />
                 <TextBlock Text="{x:Bind Vm.RetouchModelText, Mode=OneWay}" TextWrapping="Wrap" FontSize="13"
@@ -422,8 +448,19 @@
                     </TextBlock>
                     <!-- 隐私政策和支持页放在公开的 smartphoto-site 仓库（GitHub Pages），按界面语言打开对应的页面（docs/design/release.md 第 4 节） -->
                     <TextBlock x:Name="AboutLinks" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0">
-                        <Hyperlink Click="PrivacyPolicy_Click"><Run Text="{l:T Text='隐私政策'}" /></Hyperlink><Run Text="   " /><Hyperlink Click="SupportPage_Click"><Run Text="{l:T Text='支持和问题反馈'}" /></Hyperlink><Run x:Name="CheckUpdateGap" Text="   " /><Hyperlink x:Name="CheckUpdateLink" Click="CheckUpdate_Click"><Run Text="{l:T Text='检查新版本'}" /></Hyperlink>
+                        <Hyperlink Click="PrivacyPolicy_Click"><Run Text="{l:T Text='隐私政策'}" /></Hyperlink><Run Text="   " /><Hyperlink Click="SupportPage_Click"><Run Text="{l:T Text='支持和问题反馈'}" /></Hyperlink>
                     </TextBlock>
+                </StackPanel>
+                <!-- 检查新版本（docs/design/update-and-purpose.md）：只有安装包版有 -->
+                <StackPanel x:Name="UpdatePanel" Spacing="6" Visibility="Collapsed">
+                    <ToggleSwitch x:Name="UpdateSwitch" Header="{l:T Text='自动检查新版本'}" OnContent="{l:T Text='开'}" OffContent="{l:T Text='关'}" Toggled="UpdateSwitch_Toggled" />
+                    <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource AppTextSecondaryBrush}"
+                               Text="{l:T Text='每天最多检查一次，仅从 GitHub 读取公开的版本号，不发送照片或使用情况。发现新版本时仅提示，不会自动安装。'}" />
+                    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4,0,0">
+                        <Button x:Name="CheckUpdateButton" Content="{l:T Text='检查新版本'}" Click="CheckUpdate_Click" />
+                        <TextBlock x:Name="UpdateResultText" FontSize="13" VerticalAlignment="Center" />
+                        <HyperlinkButton x:Name="UpdateOpenLink" Content="{l:T Text='打开下载页'}" Click="UpdateOpen_Click" Visibility="Collapsed" />
+                    </StackPanel>
                 </StackPanel>
                 <!-- 支持开发（docs/design/open-source.md 第 6 节）：只在这里放一个按钮，应用里不弹窗、不提醒 -->
                 <StackPanel Spacing="6">

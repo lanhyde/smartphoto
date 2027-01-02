@@ -27,40 +27,65 @@ public sealed partial class MainWindow
     /// <summary>图库载入完以后调用。</summary>
     public void AfterInitializeSetup()
     {
-        if (!_checkSetupAfterInit) return;
-        _checkSetupAfterInit = false;
-        if (Vm.Folders.Count > 0) AppSettings.SetupDone = true;
-        else ShowSetup();
+        if (_checkSetupAfterInit)
+        {
+            _checkSetupAfterInit = false;
+            if (Vm.Folders.Count > 0) AppSettings.SetupDone = true;
+            else ShowSetup();
+        }
+        if (AppSettings.SetupDone) StartUpdates();   // 向导还开着的，做完再开始
     }
 
     private bool _setupWired;
 
-    private void ShowSetup()
+    /// <param name="featuresOnly">只问要开哪些功能（从简单用途换到完整功能时）。</param>
+    private void ShowSetup(bool featuresOnly = false)
     {
         if (!_setupWired)
         {
             _setupWired = true;
             Setup.Completed += async (_, choices) => await FinishSetupAsync(choices);
+            Setup.FeaturesChosen += async (_, choices) => await FinishFeaturesAsync(choices);
             Setup.RestartRequested += (_, _) => _ = RestartAsync();
         }
-        Setup.Start(AppWindow.Id);
+        Setup.Start(AppWindow.Id, featuresOnly);
         Setup.Visibility = Visibility.Visible;
         // 标题栏里的搜索、选择、导入在向导里用不上
         SearchHost.Visibility = TitleBarButtons.Visibility = Visibility.Collapsed;
     }
 
+    private void HideSetup()
+    {
+        Setup.Visibility = Visibility.Collapsed;
+        SearchHost.Visibility = TitleBarButtons.Visibility = Visibility.Visible;
+    }
+
+    private async Task ApplyFeaturesAsync(SetupChoices c)
+    {
+        if (c.People != Vm.PeopleEnabled) await Vm.SetPeopleEnabledAsync(c.People);
+        if (c.Scene != Vm.SceneSearchEnabled) await Vm.SetSceneSearchEnabledAsync(c.Scene);
+        if (c.Scene && !Vm.SceneModelInstalled) _ = Vm.DownloadSceneModelsAsync();
+        if (c.OcrLanguages is { } langs) Vm.SetOcrLanguages(langs);
+        if (c.MapOnline is { } online) AppSettings.MapOnline = online;
+    }
+
     private async Task FinishSetupAsync(SetupChoices c)
     {
         AppSettings.SetupDone = true;
-        Setup.Visibility = Visibility.Collapsed;
-        SearchHost.Visibility = TitleBarButtons.Visibility = Visibility.Visible;
+        // 做到最后一页的看到过这个选项；跳过的没看到，先用提示条告诉
+        if (c.CheckUpdates is { } check)
+        {
+            AppSettings.UpdateCheckEnabled = check;
+            AppSettings.UpdateCheckAnnounced = true;
+        }
+        // 先定用途：简单的不分析，功能的开关也不动，换到完整功能时再问
+        AppSettings.FeaturesNotChosen = c.Simple;
+        AppPurpose.Set(c.Simple);
+        StartUpdates();
+        HideSetup();
         try
         {
-            if (c.People != Vm.PeopleEnabled) await Vm.SetPeopleEnabledAsync(c.People);
-            if (c.Scene != Vm.SceneSearchEnabled) await Vm.SetSceneSearchEnabledAsync(c.Scene);
-            if (c.Scene && !Vm.SceneModelInstalled) _ = Vm.DownloadSceneModelsAsync();
-            if (c.OcrLanguages is { } langs) Vm.SetOcrLanguages(langs);
-            if (c.MapOnline is { } online) AppSettings.MapOnline = online;
+            if (!c.Simple) await ApplyFeaturesAsync(c);
 
             var errors = new System.Collections.Generic.List<string>();
             foreach (var folder in c.Folders)

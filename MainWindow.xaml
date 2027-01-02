@@ -291,6 +291,16 @@
                 <!-- 操作结果（立即删除了几项之类） -->
                 <InfoBar x:Name="ResultBar" Severity="Informational" IsClosable="True" Margin="28,16,28,0" IsOpen="False" />
 
+                <!-- 有新版本（docs/design/update-and-purpose.md 第 2 节） -->
+                <InfoBar x:Name="UpdateBar" Severity="Informational" IsClosable="True" Margin="28,16,28,0" IsOpen="False" CloseButtonClick="UpdateBar_Close">
+                    <InfoBar.Content>
+                        <StackPanel x:Name="UpdateBarButtons" Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
+                            <Button Content="{l:T Text='查看'}" Click="UpdateView_Click" />
+                            <Button Content="{l:T Text='跳过此版本'}" Click="UpdateSkip_Click" />
+                        </StackPanel>
+                    </InfoBar.Content>
+                </InfoBar>
+
                 <!-- LocalSend 接收中（docs/design/localsend.md） -->
                 <InfoBar x:Name="LocalSendBar" Severity="Informational" IsClosable="False" Margin="28,16,28,0" IsOpen="False">
                     <InfoBar.ActionButton>

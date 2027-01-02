@@ -256,9 +256,36 @@ public sealed class FaceAnalyzerTests : IDisposable
         while (a.Status.Phase != FacePhase.Waiting && DateTime.UtcNow < deadline) await Task.Delay(20);
         Assert.Equal(FacePhase.Waiting, a.Status.Phase);
         Assert.Empty(_source.Calls);
+        Assert.Empty(_engines);   // 暂停时模型也不加载
         Volatile.Write(ref paused, false);
         await a.WhenIdleAsync().WaitAsync(TimeSpan.FromSeconds(20));
         Assert.Single(_source.Calls);
+    }
+
+    /// <summary>「简单看图和调色」（docs/design/update-and-purpose.md 第 5 节）：一直暂停、中途退出，再换回来，人和名字都在，接着识别。</summary>
+    [Fact]
+    public async Task PausedForLong_KeepsPeopleAndNames_ThenContinues()
+    {
+        Add("a.jpg", "P");
+        await using (var full = Analyzer()) await RunAsync(full);
+        Assign(Scalar("SELECT id FROM faces"), InsertPerson("小明"));
+        long faces = Scalar("SELECT COUNT(*) FROM faces");
+
+        Add("b.jpg", "P", secondsAgo: 5);
+        await using (var simple = Analyzer(paused: () => true))
+        {
+            simple.Request();
+            var deadline = DateTime.UtcNow.AddSeconds(5);
+            while (simple.Status.Phase != FacePhase.Waiting && DateTime.UtcNow < deadline) await Task.Delay(20);
+            Assert.Equal(FacePhase.Waiting, simple.Status.Phase);
+        }
+        Assert.Equal(faces, Scalar("SELECT COUNT(*) FROM faces"));
+        Assert.Equal(1, Scalar("SELECT COUNT(*) FROM persons WHERE name = '小明'"));
+
+        await using (var again = Analyzer()) await RunAsync(again);
+        Assert.Equal(0, _db.GetFaceStats(1).Pending);
+        Assert.True(Scalar("SELECT COUNT(*) FROM faces") > faces);
+        Assert.Equal(1, Scalar("SELECT COUNT(*) FROM persons WHERE name = '小明'"));
     }
 
     [Fact]

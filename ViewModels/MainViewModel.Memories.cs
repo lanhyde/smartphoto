@@ -56,7 +56,7 @@ public sealed partial class MainViewModel
             try { MemoriesChanged?.Invoke(this, EventArgs.Empty); }
             catch (Exception ex) { App.LogCrash("回忆结果", ex); }
         }, null);
-        m.IsPaused = () => IsScanning || ImportBusy() || _vaultBusy || Thumbnails.GetStats().IsBackgroundRunning
+        m.IsPaused = () => AppPurpose.IsSimple || IsScanning || ImportBusy() || _vaultBusy || Thumbnails.GetStats().IsBackgroundRunning
                            || Duplicates?.Status.Phase is not (null or DuplicateAnalysisPhase.Idle)
                            || Ocr?.Status.Phase is not (null or OcrPhase.Idle);
         m.Tracks = () => s_tracks.Value;
@@ -120,6 +120,7 @@ public sealed partial class MainViewModel
         string Progress(string what) => s.Total > 0 ? string.Create(Loc.Culture, $"{what} {s.Done:N0} / {s.Total:N0}") : what;
         var head = s.Phase switch
         {
+            MemoryAnalysisPhase.Waiting when AppPurpose.IsSimple => L("已暂停（当前用途为「简单看图和调色」）"),
             MemoryAnalysisPhase.Waiting => Progress(L("等待其他后台任务完成")),
             MemoryAnalysisPhase.Finding => Progress(L("正在整理")),
             MemoryAnalysisPhase.Sharpness => Progress(L("补充计算清晰度")),

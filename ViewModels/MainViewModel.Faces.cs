@@ -56,7 +56,7 @@ public sealed partial class MainViewModel
             catch (Exception ex) { App.LogCrash("人物识别结果", ex); }
         }, null);
         // 扫描、导入、补缩略图、重复分析、文字识别都闲下来以后做；私密相册在移动时也停（8.3 节）
-        f.IsPaused = () => IsScanning || ImportBusy() || _vaultBusy || Thumbnails.GetStats().IsBackgroundRunning
+        f.IsPaused = () => AppPurpose.IsSimple || IsScanning || ImportBusy() || _vaultBusy || Thumbnails.GetStats().IsBackgroundRunning
                            || Duplicates?.Status.Phase is not (null or DuplicateAnalysisPhase.Idle)
                            || Ocr?.Status.Phase is not (null or OcrPhase.Idle);
         if (!AppSettings.PeopleEnabled)
@@ -232,6 +232,7 @@ public sealed partial class MainViewModel
         {
             FacePhase.Loading => L("正在加载模型"),
             FacePhase.Recognizing => L($"正在识别 {s.Done:N0} / {s.Total:N0}"),
+            FacePhase.Waiting when AppPurpose.IsSimple => L("已暂停（当前用途为「简单看图和调色」）"),
             FacePhase.Waiting => L($"等待扫描、缩略图、重复分析或文字识别完成后继续（{s.Done:N0} / {s.Total:N0}）"),
             FacePhase.Unavailable => L("人物识别不可用"),
             FacePhase.Grouping => L("正在分组"),

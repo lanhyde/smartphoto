@@ -72,6 +72,7 @@ public sealed partial class MainWindow : Window
         Viewer.InitializeLookup(vm.LookupForViewerAsync, vm.GetLookupLabelsAsync, vm.RejectLookupAsync, vm.UndoLookupRejectAsync);
         Viewer.LookupSearchRequested += (_, name) => SearchFromViewer(name);
         SettingsPage.Initialize(vm, AppWindow.Id);
+        InitializePurpose();
         BackupPageView.Initialize(vm, AppWindow.Id);
         SettingsPage.ColorModeChanged += (_, mode) => ApplyColorMode(mode);
         SettingsPage.RestartRequested += (_, _) => _ = RestartAsync();
@@ -540,6 +541,7 @@ public sealed partial class MainWindow : Window
     private Task<Func<Core.Timeline.TimelinePhoto, bool>?> ParseSearchAsync(string text)
     {
         var places = Vm.Timeline.Places;
+        if (AppPurpose.IsSimple) return Task.Run(() => Core.Timeline.PhotoSearch.Parse(text, places));   // 只按日期、地点、文件名
         return Task.Run(() => Core.Timeline.PhotoSearch.Parse(text, places, Vm.SearchPhotoText, Vm.SearchPersonNames, Vm.SearchScene, Vm.SearchLookup,
             Vm.SearchScenePhrase));
     }

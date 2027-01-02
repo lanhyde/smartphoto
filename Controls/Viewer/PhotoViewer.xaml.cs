@@ -18,6 +18,7 @@ using SmartPhoto.Imaging;
 using Windows.Graphics.Imaging;
 using Windows.Storage.Streams;
 using Windows.System;
+using SmartPhoto.ViewModels;
 
 namespace SmartPhoto.Controls.Viewer;
 
@@ -613,7 +614,7 @@ public sealed partial class PhotoViewer : UserControl
     {
         if (_current < 0 || _current >= _index.Count) return;
         bool rename = PlaceRenameItem.Visibility == Visibility.Visible, locate = PlaceLocateItem.Visibility == Visibility.Visible;
-        if (!rename && !locate) { PlaceMap_Click(sender, e); return; }
+        if (!rename && !locate) { if (AppPurpose.IsFull) PlaceMap_Click(sender, e); return; }
         Microsoft.UI.Xaml.Controls.Primitives.FlyoutBase.ShowAttachedFlyout(PlaceButton);
     }
 
@@ -659,7 +660,7 @@ public sealed partial class PhotoViewer : UserControl
         int seq = ++_peopleSeq;
         PeopleRow.Visibility = Visibility.Collapsed;
         PeopleLinks.Children.Clear();
-        if (PeopleResolver is null || p.IsVideo || IsTrashMode || Core.Timeline.FolderView.IsLoose(p)) return;
+        if (PeopleResolver is null || AppPurpose.IsSimple || p.IsVideo || IsTrashMode || Core.Timeline.FolderView.IsLoose(p)) return;
         try
         {
             var people = await PeopleResolver(p.Id);
@@ -712,8 +713,10 @@ public sealed partial class PhotoViewer : UserControl
         bool canRename = RenamePlaceRequested is not null && !Core.Timeline.FolderView.IsLoose(p) && !IsTrashMode;
         PlaceRenameItem.Visibility = canRename ? Visibility.Visible : Visibility.Collapsed;
         PlaceLocateItem.Visibility = canLocate ? Visibility.Visible : Visibility.Collapsed;
+        PlaceMapItem.Visibility = AppPurpose.IsFull ? Visibility.Visible : Visibility.Collapsed;
         bool custom = _index.PlaceNames is Core.Geo.PlaceNameTable table && table.IsCustom(p.PlaceId);
-        ToolTipService.SetToolTip(PlaceButton, custom ? L("已修改的地名 · 在地图上查看、修改地名")
+        if (AppPurpose.IsSimple) ToolTipService.SetToolTip(PlaceButton, canRename ? L("修改地名") : null);
+        else ToolTipService.SetToolTip(PlaceButton, custom ? L("已修改的地名 · 在地图上查看、修改地名")
             : canRename ? L("在地图上查看、修改地名") : L("在地图上查看"));
         EditButton.Visibility = p.IsVideo && Core.Timeline.FolderView.IsLoose(p) ? Visibility.Collapsed : Visibility.Visible;
         ExportButton.Visibility = p.IsVideo && Core.Timeline.FolderView.IsLoose(p) ? Visibility.Collapsed : Visibility.Visible;
