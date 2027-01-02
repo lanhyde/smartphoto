@@ -20,11 +20,12 @@ winget install lanhyde.SmartPhoto -s winget
 
 - **Find photos**: search by content, place, date or text in the photo; look up plants, animal breeds, landmarks and food; group photos of the same person or pet.
 - **Look back**: trips, events and this day in past years become memories that play with music and can be exported as video.
-- **Edit**: automatic enhancement, color mixer, filters, object removal, subject cutout, and colorization of old photos.
+- **Edit**: automatic enhancement, color mixer, filters, object removal, subject cutout, and colorization of old photos. Upscale photos 2x or 4x, or redraw them as anime, 3D or sketch (redrawing needs a dedicated graphics card with at least 6 GB of video memory, and 16 GB of RAM).
 - **Organize**: albums, favorites, duplicate detection, a private album, backup, and import from a phone by cable or LocalSend.
 - **Make cards**: New Year, birthday and thank-you cards, ready to print.
+- **Keep it simple**: if you only want to view and edit photos, choose simple viewing and editing. The other features are hidden and photos aren't analyzed in the background.
 
-Everything is computed on your PC. Some features download an AI model once before first use, and the online map loads map tiles from the internet.
+Everything is computed on your PC. Some features download an AI model once before first use, and the online map loads map tiles from the internet. The installed version checks GitHub for a new version at most once a day; you can turn this off.
 
 ## Links
 
@@ -92,11 +93,12 @@ Windows 11 上的照片应用：整理、查看、编辑照片，人物识别、
 
 - **查找**：按照片内容、地点、日期和照片里的文字搜索；识别植物、动物品种、地标和食物；把同一个人或宠物的照片归在一起。
 - **回忆**：旅行、活动和那年今天自动整理成回忆，配乐播放，可以导出视频。
-- **编辑**：自动增强、混色器、滤镜、擦除杂物、抠出主体、老照片上色，不改动原图。
+- **编辑**：自动增强、混色器、滤镜、擦除杂物、抠出主体、老照片上色，不改动原图。可以将照片放大 2 倍或 4 倍，也可以重新画成动漫、3D 或素描风格（重新画需要显存 6 GB 以上的独立显卡和 16 GB 以上的内存）。
 - **整理**：相簿、收藏、查重、私密相册、备份，以及用数据线或 LocalSend 从手机导入。
 - **贺卡**：年賀状、生日卡和感谢卡，可以直接打印。
+- **简单用途**：只想看图和调色时，可以选「简单看图和调色」，其他功能会隐藏，也不在后台分析照片。
 
-计算都在本机完成。部分功能第一次使用前要下载一次 AI 模型；在线地图会从网络加载地图图块。
+计算都在本机完成。部分功能第一次使用前要下载一次 AI 模型；在线地图会从网络加载地图图块。安装包版每天最多在 GitHub 上检查一次新版本，可以关闭。
 
 - 隐私政策、支持：<https://lanhyde.github.io/smartphoto-site/>
 - 界面有 11 种语言（源语言是简体中文），代码注释是中文。
